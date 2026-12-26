@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mr.Mango Restaurant billing</title>
+<title>ABCD billing</title>
 <meta name="claude:search" content="A restaurant point-of-sale and GST billing app. Staff tap menu tiles to build a dine-in, takeaway or delivery bill, take payment, manage the menu and view sales charts. Top menu bar, order ticket with table buttons on the left, dish list on the right.">
 <link rel="icon" href="data:,">
 <style>
@@ -58,7 +58,7 @@ pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10p
 </head>
 <body>
 <div id="app">
-<nav><h1 id="hotel">Mr.Mango Restaurant</h1><button data-tab="pos" class="on">New order</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></nav>
+<nav><h1 id="hotel">ABCD</h1><button data-tab="pos" class="on">New order</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="offers">Offers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button><button id="calcbtn">Calculator</button></nav>
 <div class="body"><div id="status">Loading saved data…</div>
 <section id="pos">
 <div class="pos">
@@ -67,7 +67,7 @@ pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10p
 <div id="tables"></div>
 <div class="two"><input id="table" placeholder="Table no."><input id="customer" placeholder="Customer (walk-in)"></div>
 <div id="held" class="row"></div>
-<div id="cart"></div><div id="tot"></div>
+<input id="phone" type="tel" inputmode="numeric" placeholder="Customer mobile number" aria-label="Customer mobile number"><div id="oinfo" class="row"></div><div id="cart"></div><div id="tot"></div>
 <div class="two"><label>Discount %<input id="disc" type="number" min="0" max="100"></label><label>Order note<input id="note"></label></div>
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
 <div class="paybtns"><button data-pay="Cash">Cash</button><button data-pay="UPI">UPI</button><button data-pay="Card">Card</button></div><select id="method" aria-label="Payment (F9)" tabindex="-1"><option>Cash</option><option>UPI</option><option>Card</option></select>
@@ -106,7 +106,7 @@ B03|Fresh Lime Soda|60
 B04|Sweet Lassi|70
 D01|Gulab Jamun (2 pcs)|60
 D02|Ice Cream|80`.split('\n').map(l=>{const [code,name,price]=l.split('|');return{code,name,price:+price,veg:code[0]!=='N',cat:catOf(code)}});
-let cfg={hotel:'Mr.Mango Restaurant',address:'Enter hotel address',gstin:'Enter GSTIN',fssai:'Enter FSSAI number',rate:5,menu:SEED};
+let cfg={hotel:'ABCD',address:'Enter hotel address',gstin:'Enter GSTIN',fssai:'Enter FSSAI number',rate:5,menu:SEED};
 let orders={},tab='pos',cur=null,db=null,ready=false,cat='All',search='',sample=false,editing=null,draft=blank();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -121,7 +121,7 @@ function totals(o){
 }
 /* storage: shared database when available, otherwise this browser */
 const queue={};
-function localSave(){try{localStorage.setItem('Mr.Mango Restaurant',JSON.stringify({cfg,orders}))}catch(e){}}
+function localSave(){try{localStorage.setItem('abcd',JSON.stringify({cfg,orders}))}catch(e){}}
 function fail(){$('#status').textContent='Could not save the last change. Check the connection and try it again.'}
 function push(path,data){
   if(!db){localSave();return}
@@ -134,7 +134,7 @@ function push(path,data){
 const save=o=>{orders[o.id]=o;push('orders/'+o.id,o)};
 const pending=p=>queue[p]&&queue[p].busy;
 function local(msg){
-  try{const d=JSON.parse(localStorage.getItem('Mr.Mango Restaurant'));if(d){cfg=d.cfg;orders=d.orders}}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem('abcd'));if(d){cfg=d.cfg;orders=d.orders}}catch(e){}
   db=null;ready=true;$('#status').textContent=msg;render();
 }
 async function start(){
@@ -154,13 +154,13 @@ async function start(){
 function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,'TAX INVOICE   SAC 996331','-'.repeat(W),
-    r('Bill: '+(o.no||'(not paid)'),day(o.paidAt||o.at)),(o.type||'Dine-in')+'  '+(o.table||''),...(o.customer?['Customer: '+o.customer]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
+    r('Bill: '+(o.no||'(not paid)'),day(o.paidAt||o.at)),(o.type||'Dine-in')+'  '+(o.table||''),...(o.customer?['Customer: '+o.customer]:[]),...(o.offer?['Offer: '+o.offer]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
     ...o.lines.flatMap(l=>[l.name,r('  '+l.qty+' x '+l.price.toFixed(2),n(Math.round(l.price*100)*l.qty))]),'-'.repeat(W),
     r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
     ...(o.given!=null?[r('Paid ('+o.pay+')',n(Math.round(o.given*100))),r('Balance',n(Math.round(o.given*100)-t.total))]:['Paid by '+o.pay]),'Thank you! Visit again.'].join('\n');
 }
-function blank(){return{id:null,type:'Dine-in',table:'',customer:'',note:'',lines:[],disc:0,at:0}}
+function blank(){return{id:null,type:'Dine-in',table:'',customer:'',phone:'',offer:'',note:'',lines:[],disc:0,at:0}}
 const menu=()=>cfg.menu.map(m=>({...m,cat:m.cat||catOf(m.code)}));
 const order=()=>(cur&&orders[cur])||draft;
 /* an order is stored only once it has items */
@@ -175,7 +175,7 @@ function render(){
   $('#pos').hidden=tab!=='pos';$('#page').hidden=tab==='pos';
   if(tab==='pos'){drawPos();return}
   if($('#page').contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
-  ({dash:drawDash,bills:drawBills,menu:drawMenu,stock:drawStock,set:drawSet})[tab]();
+  ({dash:drawDash,bills:drawBills,menu:drawMenu,stock:drawStock,offers:drawOffers,set:drawSet})[tab]();
 }
 const ICONS=['🍛','🍚','🥞','🥟','🍞','🧀','🥣','🍲','🥦','🍗','🍖','🐟','🥚','🍢','🍜','🥗','🍟','🥪','🍕','🍔','🌶','🍵','☕','🥛','🍋','🥤','🍹','🍮','🍨','🍰','🍴'];
 const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
@@ -183,13 +183,13 @@ const BYCAT={'Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starte
 const iconFor=x=>x.icon||(/masala chai/i.test(x.name)?'🍵':(WORDS.find(w=>w[0].test(x.name.toLowerCase()))||[])[1])||BYCAT[x.cat]||'🍴';
 const pic=x=>`<i class="pic" aria-hidden="true" style="--h:${[...x.cat].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360}">${esc(iconFor(x))}</i>`;
 const SKINS=[['white','White','#d9480f'],['plum','Plum','#7a2e5d'],['ocean','Ocean','#0b66a8'],['leaf','Leaf','#1f7a3d'],['dark','Dark','#15171a']];
-let skin='white';try{skin=localStorage.getItem('Mr.Mango Restaurant-theme')||'white'}catch(e){}
+let skin='white';try{skin=localStorage.getItem('abcd-theme')||'white'}catch(e){}
 document.documentElement.dataset.skin=skin;
 function drawPos(){
   const o=order(),m=menu(),cats=['All',...new Set(m.map(x=>x.cat))];
   if(!cats.includes(cat))cat='All';
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
-  setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#note',o.note||'');setv('#disc',o.disc||0);
+  setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#note',o.note||'');setv('#phone',o.phone||'');setv('#disc',o.disc||0);
   const held=Object.values(orders).filter(x=>!x.paidAt).sort((a,b)=>a.at-b.at);
   $('#held').innerHTML=held.length?'<span class="mut">Open orders:</span>'+held.map(x=>`<button data-open="${esc(x.id)}" class="${x.id===cur?'pri':''}">${esc(x.table||x.type||'Order')} · ${money(totals(x).total)}</button>`).join(''):'';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}"><span>${esc(c)}</span><span class="mut">${c==='All'?m.length:m.filter(x=>x.cat===c).length}</span></button>`).join('');
@@ -200,8 +200,23 @@ function drawPos(){
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="top"><span><span class="dot ${l.veg?'':'n'}"></span> ${esc(l.name)}</span><b>${money(Math.round(l.price*100)*l.qty)}</b></div><div class="bot"><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">@ ₹</span><input type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate"><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
+const mob=v=>String(v||'').replace(/\D/g,'').slice(-10);
+const visitsOf=m=>Object.values(orders).filter(o=>o.paidAt&&mob(o.phone)===m);
+const eligible=o=>{const m=mob(o.phone),v=m.length===10?visitsOf(m).length:0,sub=o.lines.reduce((a,l)=>a+l.price*l.qty,0);return(cfg.offers||[]).filter(f=>sub>0&&sub>=f.minBill&&(!f.visits||v>=f.visits))};
+function remember(o){const m=mob(o.phone);if(m.length!==10)return;o.phone=m;const known=cfg.people?.[m];if(!o.customer&&known){o.customer=known;return}
+  if(ready&&(known===undefined||o.customer&&o.customer!==known)){cfg.people={...cfg.people,[m]:o.customer||''};saveCfg()}}
+function drawOffers(){
+  const off=ready?'':'disabled',people=Object.entries(cfg.people||{}).map(([m,name])=>{const v=visitsOf(m);return{m,name,n:v.length,spent:v.reduce((a,o)=>a+totals(o).total,0)}}).sort((a,b)=>b.n-a.n);
+  $('#page').innerHTML=`<div class="panel"><b>Add an offer</b><div class="row" style="margin-top:6px"><input id="fname" class="grow" placeholder="Offer name, e.g. Regular guest" style="flex-basis:200px"><input id="fpct" type="number" min="1" max="100" placeholder="% off" style="width:100px"><input id="fmin" type="number" min="0" placeholder="Minimum bill ₹" style="width:150px"><input id="fvis" type="number" min="0" placeholder="Past visits needed" style="width:170px"><button id="fadd" class="pri" ${off}>Add offer</button></div><p id="ferr" class="mut" role="status" style="margin:6px 0 0">Leave visits empty to give the offer to everyone.</p></div>
+  <div class="panel scroll" style="margin-top:12px"><table><tr><th>Offer</th><th>Discount</th><th>Minimum bill</th><th>Visits needed</th><th></th></tr>${(cfg.offers||[]).map(f=>`<tr><td>${esc(f.name)}</td><td>${f.pct}%</td><td>₹${f.minBill}</td><td>${f.visits||'Everyone'}</td><td><button data-fdel="${f.id}" ${off}>Delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut">No offers yet.</td></tr>'}</table></div>
+  <div class="panel" style="margin-top:12px"><b>Add a regular customer</b><div class="row" style="margin-top:6px"><input id="cm" type="tel" placeholder="Mobile number" style="width:180px"><input id="cn" placeholder="Name" class="grow"><button id="cadd" ${off}>Save customer</button></div><p id="cerr" class="mut" role="status" style="margin:4px 0 0"></p></div>
+  <div class="panel scroll" style="margin-top:12px"><table><tr><th>Mobile</th><th>Name</th><th>Visits</th><th>Spent</th></tr>${people.map(c=>`<tr><td>${c.m}</td><td>${esc(c.name)}</td><td>${c.n}</td><td>${money(c.spent)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No customers saved yet.</td></tr>'}</table></div>`;
+}
 function drawTotals(){
-  const o=order(),t=totals(o);
+  const o=order(),ok=eligible(o),m=mob(o.phone);
+  if(o.offer&&!ok.some(f=>f.name===o.offer&&f.pct===o.disc)){o.offer='';o.disc=0;$('#disc').value=0}
+  const t=totals(o);
+  $('#oinfo').innerHTML=(m.length===10?`<span class="mut" style="width:100%">${visitsOf(m).length} past visits</span>`:'')+ok.map(f=>`<button data-offer="${f.id}" class="${o.offer===f.name?'pri':''}">${esc(f.name)}: ${f.pct}% off</button>`).join('');
   $('#tot').innerHTML=[['Subtotal',t.sub],['Discount',-t.disc],[`CGST ${t.rate/2}%`,t.half],[`SGST ${t.rate/2}%`,t.half]].map(([a,b])=>`<div class="tot"><span>${a}</span><span>${money(b)}</span></div>`).join('');
   $('#grand').textContent=money(t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((Math.round(g*100)-t.total)/100).toFixed(2);
@@ -220,7 +235,7 @@ async function complete(){
   try{n=db?await db.billNo(o.id):1+Math.max(0,...Object.values(orders).map(x=>x.no?+x.no.split('-')[1]:0))}
   catch(e){$('#status').textContent='Cannot reach the server, so the bill was NOT completed. Try again.';return}
   finally{paying=false}
-  o.no='Mr.Mango Restaurant-'+String(n).padStart(3,'0');o.pay=method;o.paidAt=Date.now();o.rate=cfg.rate;o.given=g===''?t.total/100:+g;
+  o.no='ABCD-'+String(n).padStart(3,'0');o.pay=method;o.paidAt=Date.now();o.rate=cfg.rate;o.given=g===''?t.total/100:+g;
   keep(o);document.activeElement.blur();showBill(o);fresh();render();
 }
 function showBill(o){
@@ -286,7 +301,7 @@ document.addEventListener('click',e=>{
   if(d.tab){tab=d.tab;editing=null;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
-  else if(d.themePick){skin=d.themePick;document.documentElement.dataset.skin=skin;try{localStorage.setItem('Mr.Mango Restaurant-theme',skin)}catch(e){}b.blur();render()}
+  else if(d.themePick){skin=d.themePick;document.documentElement.dataset.skin=skin;try{localStorage.setItem('abcd-theme',skin)}catch(e){}b.blur();render()}
   else if(d.cat){cat=d.cat;search='';$('#search').value='';render()}
   else if(d.add)add(d.add);
   else if(d.d){const l=o.lines[+d.i];l.qty+=+d.d;if(l.qty<1)o.lines.splice(+d.i,1);b.blur();keep(o);render()}
@@ -311,6 +326,13 @@ document.addEventListener('click',e=>{
     cfg.inv=[...list,{id:Date.now().toString(36),name,qty:num(q),unit:$('#iunit').value,min:Math.max(0,+$('#imin').value||0)}];b.blur();saveCfg();render()}
   else if(d.inv){const q=+b.parentElement.querySelector('input').value;if(!(q>0))return;cfg.inv=cfg.inv.map(x=>x.id===d.inv?{...x,qty:Math.max(0,num(x.qty+q*d.s))}:x);b.blur();saveCfg();render()}
   else if(d.idel){if(!d.sure){d.sure=1;b.textContent='Tap again';return}cfg.inv=cfg.inv.filter(x=>x.id!==d.idel);b.blur();saveCfg();render()}
+  else if(d.offer){const f=cfg.offers.find(x=>x.id===d.offer),on=o.offer===f.name;o.offer=on?'':f.name;o.disc=on?0:f.pct;keep(o);b.blur();render()}
+  else if(b.id==='fadd'){const name=$('#fname').value.trim(),pct=+$('#fpct').value;
+    if(!name||!(pct>0&&pct<=100)||(cfg.offers||[]).some(f=>f.name===name)){$('#ferr').textContent='Enter a new offer name and a % between 1 and 100.';return}
+    cfg.offers=[...(cfg.offers||[]),{id:Date.now().toString(36),name,pct,minBill:Math.max(0,+$('#fmin').value||0),visits:Math.max(0,Math.floor(+$('#fvis').value||0))}];b.blur();saveCfg();render()}
+  else if(d.fdel){if(!d.sure){d.sure=1;b.textContent='Tap again';return}cfg.offers=cfg.offers.filter(f=>f.id!==d.fdel);b.blur();saveCfg();render()}
+  else if(b.id==='cadd'){const m=mob($('#cm').value);if(m.length!==10){$('#cerr').textContent='Enter a 10-digit mobile number.';return}
+    cfg.people={...cfg.people,[m]:$('#cn').value.trim()};b.blur();saveCfg();render()}
   else if(d.rm){if(!d.sure){d.sure=1;b.textContent='Tap again';return}cfg.menu=cfg.menu.filter(x=>x.code!==d.rm);if(editing===d.rm)editing=null;b.blur();saveCfg();render()}
   else if(b.id==='msave'){
     const name=$('#mn').value.trim(),price=+$('#mp').value,code=editing||$('#mc').value.trim().toUpperCase()||'X'+Date.now().toString(36).toUpperCase();
@@ -324,12 +346,12 @@ document.addEventListener('input',e=>{
   if(x.id==='search'){search=x.value;drawPos()}
   else if(x.id==='given')drawTotals();
   else if(x.id==='method')syncPay();
-  else if(x.id==='disc'){order().disc=Math.min(100,Math.max(0,+x.value||0));drawTotals()}
+  else if(x.id==='disc'){order().offer='';order().disc=Math.min(100,Math.max(0,+x.value||0));drawTotals()}
 });
 document.addEventListener('change',e=>{
   const x=e.target,o=order(),d=x.dataset;
   if(x.name==='type'){o.type=x.value;keep(o);render()}
-  else if(['table','customer','note','disc'].includes(x.id)){if(x.id!=='disc')o[x.id]=x.value;keep(o);render()}
+  else if(['table','customer','phone','note','disc'].includes(x.id)){if(x.id!=='disc')o[x.id]=x.value;if(x.id==='phone'||x.id==='customer')remember(o);keep(o);render()}
   else if(d.rate){o.lines[+d.rate].price=Math.max(0,+x.value||0);x.blur();keep(o);render()}
   else if(d.qty){const q=Math.max(0,Math.floor(+x.value||0));q?o.lines[+d.qty].qty=q:o.lines.splice(+d.qty,1);x.blur();keep(o);render()}
   else if(d.cfg){cfg[d.cfg]=d.cfg==='rate'?Math.max(0,+x.value||0):x.value;saveCfg();$('#hotel').textContent=cfg.hotel}
@@ -343,6 +365,70 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]'),p=$('#tip');p.style.display=t?'block':'none';if(t){p.textContent=t.dataset.tip;p.style.left=Math.min(e.clientX+10,innerWidth-150)+'px';p.style.top=e.clientY-30+'px'}});
 render();start();
+</script>
+<dialog id="calc" aria-label="Calculator" style="width:min(320px,94vw)">
+<input id="cx" inputmode="none" placeholder="0" aria-label="Sum" style="font-size:26px;text-align:right">
+<div id="ck" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px"></div>
+<button id="cclose" style="width:100%;margin-top:8px">Close</button></dialog>
+<script>
+(()=>{const d=document.getElementById('calc'),x=document.getElementById('cx'),k=document.getElementById('ck');
+k.innerHTML=['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','00','0','.','='].map(v=>`<button type="button" style="font-size:20px;min-height:52px" ${v==='='?'class="pri"':''}>${v}</button>`).join('');
+const solve=()=>{const e=x.value.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'');if(!e)return;
+  const t=e.match(/\d*\.?\d+%?|[-+*\/]/g)||[];let ok=t.join('')===e,sum=0,term=null,op='+',sign=1;
+  for(const v of t){if('+-*/'.includes(v)){if(term===null||op){if(v==='-')sign=-sign;else ok=false}else{op=v}continue}
+    let n=parseFloat(v)*sign;sign=1;if(v.endsWith('%'))n=(op==='+'||op==='-')&&term!==null?Math.abs(sum+term)*n/100:n/100;
+    if(op==='*')term*=n;else if(op==='/')term/=n;else{sum+=term||0;term=op==='-'?-n:n}op=''}
+  const r=sum+(term||0);x.value=ok&&!op&&isFinite(r)?String(Math.round(r*1e6)/1e6).replace('-','−'):'Error'};
+const press=v=>{if(x.value==='Error')x.value='';if(v==='C')x.value='';else if(v==='⌫')x.value=x.value.slice(0,-1);else if(v==='=')solve();else x.value+=v};
+document.getElementById('calcbtn').onclick=e=>{e.stopPropagation();d.showModal();x.focus()};
+d.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.id==='cclose')d.close();else press(b.textContent)};
+d.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.id!=='cclose'){e.preventDefault();solve()}};
+})();
+</script>
+<dialog id="xd"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(()=>{const D=$('#xd'),val=i=>$('#'+i).value.trim(),today=t=>new Date(t).toDateString()===new Date().toDateString(),rs=v=>'₹'+(v/100).toFixed(2);
+const show=h=>{D.innerHTML=h+'<p id="xm" class="mut" role="status"></p><button data-x="close">Close</button>';if(!D.open)D.showModal()},say=m=>{$('#xm').textContent=m};
+const btn=(x,t)=>`<button data-x="${x}">${t}</button>`;
+const printText=t=>{if(window.AndroidBridge)AndroidBridge.print(t);else{$('#print').textContent=t;window.print()}};
+$('nav').insertAdjacentHTML('beforeend','<button data-x="more">More</button>');
+$('#done').insertAdjacentHTML('afterend','<div class="row">'+btn('kot','Kitchen ticket')+btn('qr','UPI QR / split')+btn('merge','Merge tables')+'</div>');
+const more=()=>show('<b>More</b><div class="row" style="margin:8px 0">'+btn('day','Day closing')+btn('exp','Expenses &amp; profit')+btn('rec','Auto stock')+btn('csv','Export bills')+btn('pin','Owner PIN')+'</div>');
+function qr(n){const o=order(),amt=(totals(o).total/100/n).toFixed(2);if(!window.qrcode)return say('QR needs an internet connection.');
+  const q=qrcode(0,'M');q.addData(`upi://pay?pa=${encodeURIComponent(cfg.upi)}&pn=${encodeURIComponent(cfg.hotel)}&am=${amt}&cu=INR`);q.make();
+  $('#qbox').innerHTML=`<div style="background:#fff;width:max-content;margin:auto">${q.createSvgTag(5,12)}</div><p style="text-align:center">₹${amt}${n>1?' each, '+n+' people':''}</p>`}
+const day=()=>{const paidT=Object.values(orders).filter(o=>o.paidAt&&today(o.paidAt)),by=p=>paidT.filter(o=>o.pay===p).reduce((a,o)=>a+totals(o).total,0),spent=(cfg.expenses||[]).filter(e=>today(e.at)).reduce((a,e)=>a+e.amt,0),low=(cfg.inv||[]).filter(i=>i.qty<=i.min).map(i=>i.name);
+  show(`<b>Day closing</b><p>Cash ${rs(by('Cash'))}<br>UPI ${rs(by('UPI'))}<br>Card ${rs(by('Card'))}<br>Expenses paid in cash ${rs(spent)}<br>To buy: ${esc(low.join(', ')||'nothing low')}</p><input id="open" type="number" placeholder="Opening cash ₹"><input id="count" type="number" placeholder="Cash counted in drawer ₹">${btn('check','Check drawer')}`);
+  D.dataset.cash=by('Cash')/100-spent/100};
+const exp=()=>{const m=new Date(),inM=t=>new Date(t).getMonth()===m.getMonth()&&new Date(t).getFullYear()===m.getFullYear(),list=(cfg.expenses||[]).filter(e=>inM(e.at)),sales=Object.values(orders).filter(o=>o.paidAt&&inM(o.paidAt)).reduce((a,o)=>a+totals(o).tax,0),out=list.reduce((a,e)=>a+e.amt,0);
+  show(`<b>This month</b><p>Sales before GST ${rs(sales)}<br>Expenses ${rs(out)}<br><b>Profit ${rs(sales-out)}</b></p><input id="en" placeholder="Expense, e.g. vegetables"><input id="ea" type="number" min="0" placeholder="Amount ₹">${btn('eadd','Add expense')}<p>${list.slice(-8).map(e=>esc(e.note)+' '+rs(e.amt)).join('<br>')}</p>`)};
+const rec=()=>{const inv=cfg.inv||[];show(`<b>Auto stock</b><p class="mut">Choose how much stock one plate uses. Save 0 to remove.</p><select id="rd">${menu().map(m=>`<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('')}</select><select id="ri">${inv.map(i=>`<option value="${i.id}">${esc(i.name)} (${esc(i.unit)})</option>`).join('')}</select><input id="rq" type="number" min="0" step="any" placeholder="Quantity per plate">${btn('radd','Save')}<p>${(cfg.recipes||[]).map(r=>{const m=menu().find(m=>m.code===r.code),i=inv.find(i=>i.id===r.inv);return m&&i?esc(`${m.name}: ${r.qty} ${i.unit} ${i.name}`):''}).filter(Boolean).join('<br>')||(inv.length?'':'Add items on the Stock tab first.')}</p>`)};
+const done0=complete;complete=async function(){const o=order(),was=o.paidAt;await done0();if(!was&&o.paidAt&&cfg.recipes){cfg.inv=(cfg.inv||[]).map(i=>({...i,qty:Math.max(0,Math.round((i.qty-o.lines.reduce((a,l)=>a+cfg.recipes.filter(r=>r.code===l.code&&r.inv===i.id).reduce((s,r)=>s+r.qty*l.qty,0),0))*1000)/1000)}));saveCfg()}};
+let unlocked=false,wanted=null;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x,owner=['menu','offers','set','dash'].includes(b.dataset.tab)||['exp','rec','csv','pin'].includes(x);
+  if(owner&&cfg.ownerPin&&!unlocked){e.stopPropagation();e.preventDefault();wanted=b.cloneNode();show('<b>Owner PIN</b><input id="pv" type="password" inputmode="numeric">'+btn('unlock','Unlock'));return}
+  if(!x)return;const o=order();
+  if(x==='close')D.close();else if(x==='more')more();else if(x==='day')day();else if(x==='exp')exp();else if(x==='rec')rec();
+  else if(x==='unlock'){if(val('pv')!==cfg.ownerPin)return say('Wrong PIN.');unlocked=true;D.close();if(wanted){document.body.append(wanted);wanted.hidden=true;wanted.click();wanted.remove()}}
+  else if(x==='check'){const d=+val('count')-(+val('open')+ +D.dataset.cash);say(Math.abs(d)<.01?'Drawer matches.':`${d>0?'Extra':'Short'} by ₹${Math.abs(d).toFixed(2)}`)}
+  else if(x==='eadd'){const amt=Math.round(val('ea')*100);if(!val('en')||!(amt>0))return say('Enter the expense and amount.');cfg.expenses=[...(cfg.expenses||[]),{at:Date.now(),note:val('en'),amt}];saveCfg();exp()}
+  else if(x==='radd'){const q=+val('rq');if(!val('ri')||val('rq')===''||q<0)return say('Choose stock and quantity.');cfg.recipes=(cfg.recipes||[]).filter(r=>r.code!==val('rd')||r.inv!==val('ri'));if(q)cfg.recipes.push({code:val('rd'),inv:val('ri'),qty:q});saveCfg();rec()}
+  else if(x==='pin')show(`<b>Owner PIN</b><p class="mut">Locks Menu, Offers, Reports, Setup and owner tools. Leave empty to turn off.</p><input id="np" type="password" inputmode="numeric">${btn('psave','Save')}`);
+  else if(x==='psave'){cfg.ownerPin=val('np');unlocked=false;saveCfg();say('Saved.')}
+  else if(x==='csv'){const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',t=['Bill,Date,Payment,Customer,Taxable,CGST,SGST,Total',...Object.values(orders).filter(o=>o.paidAt).map(o=>{const t=totals(o);return[o.no,new Date(o.paidAt).toLocaleDateString('en-IN'),o.pay,o.customer,t.tax/100,t.half/100,t.half/100,t.total/100].map(c).join(',')})].join('\n');
+    if(window.AndroidBridge){AndroidBridge.copy(t);say('Copied. Paste into a sheet.')}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='bills.csv';a.click()}}
+  else if(x==='kot'){const sent=o.sent||{},add=o.lines.filter(l=>l.qty>(sent[l.code]||0));if(!add.length)return show('<b>Kitchen ticket</b><p>Nothing new to send.</p>');
+    printText(['KITCHEN ORDER',(o.type||'Dine-in')+' '+(o.table||''),new Date().toLocaleTimeString('en-IN'),'----------------',...add.map(l=>(l.qty-(sent[l.code]||0))+' x '+l.name),o.note||''].join('\n'));o.sent=Object.fromEntries(o.lines.map(l=>[l.code,l.qty]));keep(o)}
+  else if(x==='qr'){if(!o.lines.length)return show('<p>Add items first.</p>');show(`<b>UPI payment</b><input id="uid" placeholder="Your UPI ID, e.g. name@bank" value="${esc(cfg.upi||'')}"><label>Split between<input id="sp" type="number" min="1" value="1"></label>${btn('mkqr','Show QR')}<div id="qbox"></div>`);if(cfg.upi)qr(1)}
+  else if(x==='mkqr'){if(!val('uid').includes('@'))return say('Enter a valid UPI ID.');cfg.upi=val('uid');saveCfg();qr(Math.max(1,Math.floor(+val('sp')||1)))}
+  else if(x==='merge'){const others=Object.values(orders).filter(h=>!h.paidAt&&h.id!==o.id);if(!o.id||!others.length)return show('<p>Open one table’s order first. Another open order is needed to merge.</p>');show(`<b>Add another order into this one</b><select id="mo">${others.map(h=>`<option value="${h.id}">${esc((h.type||'Dine-in')+' '+(h.table||h.customer||''))}</option>`).join('')}</select>${btn('mgo','Merge')}`)}
+  else if(x==='mgo'){const h=orders[val('mo')];if(!h)return;for(const l of h.lines){const m=o.lines.find(y=>y.code===l.code&&y.price===l.price);m?m.qty+=l.qty:o.lines.push({...l})}
+    if(h.sent){o.sent={...o.sent};for(const k in h.sent)o.sent[k]=(o.sent[k]||0)+h.sent[k]}delete orders[h.id];push('orders/'+h.id,null);keep(o);D.close();render()}
+  else if(x==='wa'){const t=$('#dlg pre').textContent,m=String(order().phone||'');if(window.AndroidBridge){AndroidBridge.copy(t);b.textContent='Copied, paste in WhatsApp'}else window.open('https://wa.me/'+(m.length===10?'91'+m:'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
+},true);
+new MutationObserver(()=>{const p=$('#print-bill');if(p&&!$('[data-x=wa]'))p.insertAdjacentHTML('afterend',btn('wa','WhatsApp'))}).observe($('#dlg'),{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>

@@ -2,6 +2,8 @@
    without a server, and the app then saves in this browser only. */
 window.appStore = async function () {
   if (!location.protocol.startsWith('http')) return null;
+  /* static hosting such as GitHub Pages has no server: save in this browser */
+  if ((await fetch('/api/state').catch(() => null))?.status === 404) return null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let pin = localStorage.getItem('abcd-pin') || '';
   let writes = 0, last = '', asking = false;

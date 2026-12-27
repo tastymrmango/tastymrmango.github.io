@@ -77,12 +77,51 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 #kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
 #misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 12px}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
+#logo{height:44px;max-width:110px;object-fit:contain;border-radius:8px;margin-right:8px}#logo[hidden]{display:none}nav h1{font-size:23px;flex:1 1 0}@media(max-width:600px){nav h1{font-size:18px;white-space:normal;line-height:1.2}#logo{height:38px;max-width:70px}}
+.signcard{margin:auto;width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:18px;padding:30px 28px;box-shadow:0 18px 45px rgba(0,0,0,.09);text-align:center}
+.signlogo{display:block;height:84px;max-width:200px;object-fit:contain;margin:0 auto 10px}.signlogo[hidden],.signmark[hidden]{display:none}
+.signmark{width:68px;height:68px;margin:0 auto 10px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;font:700 30px Georgia,serif}
+.signname{margin:0;font:700 24px Georgia,serif;color:var(--acc);overflow-wrap:anywhere}#pinmsg{margin:4px 0 20px}
+.signcard label{display:block;text-align:left;font-size:13px;font-weight:600;color:var(--fg);margin:0 0 6px}
+.signcard select,.signcard input{width:100%;min-height:46px;border-radius:10px;margin-bottom:16px;font-size:16px}.signcard .pri{width:100%;min-height:48px;border-radius:10px;margin-top:4px;font-size:16px}
 nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}nav h1{min-width:0;overflow:hidden;text-overflow:ellipsis}nav .tabs{display:flex;gap:4px;width:100%;overflow-x:auto}
+/* readability: darker text, larger type, clearer edges */
+:root{--fg:#111418;--mut:#3b4450;--line:#c5cbd3;--acc:#b93a06;--veg:#11662b;--non:#a31b14}
+:root[data-skin=plum]{--fg:#1d1524;--mut:#463c4f;--line:#cdbfae;--acc:#732755}
+:root[data-skin=ocean]{--fg:#071c2e;--mut:#2f4658;--line:#b3c9dc;--acc:#075a92}
+:root[data-skin=leaf]{--fg:#0e1f10;--mut:#32462f;--line:#bccdb8;--acc:#17642f}
+:root[data-skin=dark]{--fg:#f7f8fa;--mut:#d0d6de;--line:#565e69;--acc:#ffab80;--veg:#93d6a5;--non:#ffa199}
+body{font-size:17px;line-height:1.5}
+label,.form label{font-size:15px;font-weight:600;color:var(--fg)}
+.mut{color:var(--mut)}
+input,select,textarea,label input,label select,label textarea{font-size:16px;font-weight:400;color:var(--fg)}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
+select option{font-size:16px;color:var(--fg);background:var(--card)}
+select option:checked{background:var(--soft);color:var(--fg);font-weight:700}
+button{font-weight:600}button.pri{font-weight:700}button:disabled{opacity:.6}
+nav .tabs button{font-size:16px}
+#status{font-size:15px}
+.tot{font-size:16px;color:var(--fg)}
+.stk,#tables small{font-size:13px}
+.seg span{font-weight:600}
+.acts button,.themes button{font-size:15px}
+.dish .row button{font-size:14px}
+.cl .ln .nm,.cl .ln b{font-size:16px;font-weight:600}
+.cl .sub,.one label,#packrow,#kstat,.otype{font-size:15px}
+.cl .sub .x{font-size:14px}
+th{font-size:15px;font-weight:700;background:var(--soft)}
+td small,small{font-size:14px}
+pre{font-size:14px;color:var(--fg)}
+.charts text{font-size:13px;fill:var(--fg)}
+#tip{font-size:14px}
+dialog{font-size:17px}dialog label{display:block}dialog select,dialog input:not([type=checkbox]):not([type=radio]){margin-top:4px;min-height:44px}
+@media(max-width:560px){#items button{font-size:15px}}
+@media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}}
 </style>
 </head>
 <body>
 <div id="app">
-<nav><h1 id="hotel">HYVS_RS</h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
+<nav><img id="logo" alt="" hidden><h1 id="hotel">HYVS_RS</h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
 <div class="body"><div id="status">Loading saved data…</div>
 <section id="pos">
 <div id="requests"></div>
@@ -2434,14 +2473,28 @@ window.appStore = async function () {
     return new Promise(done => {
       const box = document.createElement('div');
       box.id = 'signin';
-      box.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px';
-      box.innerHTML = '<form class="panel" style="width:min(320px,100%)"><h2 style="margin:0 0 8px">Sign in</h2><p class="mut" id="pinmsg"></p><input id="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Your PIN"><button class="pri gap" style="width:100%">Sign in</button></form>';
-      box.querySelector('#pinmsg').textContent = message;
+      box.style.cssText = 'position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(160deg,var(--soft),var(--bg) 60%);display:flex;padding:20px';
+      box.innerHTML = '<form class="signcard"><img class="signlogo" alt="" hidden><div class="signmark" aria-hidden="true"></div><h2 class="signname"></h2><p class="mut" id="pinmsg"></p><label id="userlabel" for="userpick">Your name</label><label for="pinbox">PIN</label><input id="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter your PIN"><button class="pri">Sign in</button></form>';
+      const showBrand = (name, logo) => {
+        box.querySelector('.signname').textContent = name;
+        box.querySelector('.signmark').textContent = name.charAt(0).toUpperCase();
+        const img = box.querySelector('.signlogo');
+        if (logo) img.src = logo;
+        img.hidden = !logo;
+        box.querySelector('.signmark').hidden = !!logo;
+      };
+      showBrand(get('hyvs_rs-name') || 'HYVS_RS', get('hyvs_rs-logo'));
+      run('brand').then(b => {
+        set('hyvs_rs-name', b.hotel); set('hyvs_rs-logo', b.logo);
+        showBrand(b.hotel, b.logo);
+        document.querySelector('#hotel').textContent = document.title = b.hotel;
+        const top = document.querySelector('#logo'); if (b.logo) top.src = b.logo; top.hidden = !b.logo;
+      }).catch(() => {});
+      box.querySelector('#pinmsg').textContent = message === 'Enter your PIN' ? 'Sign in to continue' : message;
       const list = document.createElement('select');
       list.id = 'userpick';
       list.setAttribute('aria-label', 'User');
-      list.style.cssText = 'width:100%;margin-bottom:8px';
-      box.querySelector('#pinbox').before(list);
+      box.querySelector('#userlabel').after(list);
       let fresh = false;
       const label = { owner: 'Owner', coowner: 'Co-owner', cashier: 'Cashier', chef: 'Chef', waiter: 'Waiter', cleaner: 'Cleaner' };
       const fill = people => {
@@ -2600,8 +2653,31 @@ const say=(t,alert)=>{const el=$('#status');el.textContent=t;el.classList.toggle
 function showName(){
   cfg.hotel=cfg.hotel||'HYVS_RS';
   $('#hotel').textContent=document.title=cfg.hotel;
-  try{localStorage.setItem('hyvs_rs-name',cfg.hotel)}catch(e){}
+  const i=$('#logo'),l=cfg.logo||'';
+  i.hidden=!l;if(l&&i.getAttribute('src')!==l)i.src=l;
+  try{localStorage.setItem('hyvs_rs-name',cfg.hotel);localStorage.setItem('hyvs_rs-logo',l)}catch(e){}
 }
+/* shrink the chosen picture so it stays quick to load on every device */
+function saveLogo(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(url);say('That file is not a picture. Choose a PNG or JPG.',true)};
+  img.onload=()=>{
+    let out='';
+    for(const [size,type] of [[240,'image/png'],[240,'image/jpeg'],[160,'image/jpeg']]){
+      const k=Math.min(1,size/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+      const x=c.getContext('2d');
+      if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
+      x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL(type,.85);
+      if(out.length<30000)break;
+    }
+    URL.revokeObjectURL(url);
+    if(out.length>=45000){say('That picture is too detailed. Choose a simpler logo.',true);return}
+    cfg.logo=out;saveCfg();showName();document.activeElement.blur();render();say('Logo saved.');
+  };
+  img.src=url;
+}
+const logoForm=()=>`<div style="margin-bottom:8px"><span style="font-size:15px;font-weight:600">Restaurant logo</span><div class="row">${cfg.logo?`<img src="${esc(cfg.logo)}" alt="Current logo" style="height:56px;max-width:120px;object-fit:contain">`:''}${window.AndroidBridge?'<span class="mut">To add or change the logo, open Setup on the website.</span>':`<input type="file" id="logofile" accept="image/png,image/jpeg" aria-label="Choose logo" ${ready?'':'disabled'} style="flex:1;min-width:0">`}${cfg.logo?'<button data-a="nologo">Remove logo</button>':''}</div></div>`;
 
 /* ---------- roles ---------- */
 const serverRole=()=>db&&db.role?db.role():null;
@@ -3100,7 +3176,7 @@ function drawSet(){
   `<p><label><input type="checkbox" id="kotprint" ${kp?'checked':''}> Show a kitchen ticket to print when I send an order</label></p>`+
   (serverRole()?`<p>Signed in as <b>${esc(db.who())}</b>. <button data-a="switch">Switch user</button></p>`:cfg.ownerPin?`<p>Signed in as <b>${own?'owner':'cashier'}</b>. <button data-a="${own?'lock':'unlock'}">${own?'Switch to cashier':'Owner sign in'}</button></p>`:'')+
   '</div>'+
-  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+[['hotel','Restaurant name'],['billcode','Bill code, e.g. TM (blank = from name)'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div></div>'+
+  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+logoForm()+[['hotel','Restaurant name'],['billcode','Bill code, e.g. TM (blank = from name)'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div></div>'+
   (serverRole()?`<div class="panel gap"><b>QR table ordering</b><p class="mut">Customers can order from any internet connection. Staff accept each order before it goes to the kitchen.</p><label><input type="checkbox" id="qron" ${cfg.qrOrdering?'checked':''}> Accept orders from table QR codes</label>${cfg.qrOrdering?'<div class="row gap"><button data-a="tableqr">Show table QR codes</button></div><div id="tableqr"></div>':''}</div>`:'')+(serverRole()?staffPanel():''):'<p class="mut gap">Only the owner can change hotel details.</p>');
 }
 
@@ -3191,6 +3267,7 @@ const actions={
     dialog(`<b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><label>Switch to<select id="switchto"><option value="">Select a name</option>${others.map(p=>`<option value="${esc(p.id)}">${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</option>`).join('')}</select></label><div class="row gap"><button class="pri" data-a="switchto">Switch user</button><button data-a="closedlg">Close</button></div>`);
   },
   switchto:()=>db.switchUser($('#switchto').value),
+  nologo:()=>{if(!isOwner())return;cfg.logo='';saveCfg();showName();document.activeElement.blur();render()},
   ssave:async()=>{
     if(savingStaff){say('Still saving the last person.');return}
     const id=editStaff,old=staff.find(s=>s.id===id),x={id,name:val('sname').trim(),role:val('srole')||'cashier',phone:val('sphone'),pin:val('spin'),active:old?old.active:true};
@@ -3281,6 +3358,7 @@ document.addEventListener('change',e=>{
   else if(d.qty){const q=Math.max(0,Math.floor(+x.value||0));x.blur();setQty(o,+d.qty,q)}
   else if(x.id==='kotprint'){try{localStorage.setItem('hyvs_rs-kotprint',x.checked?'1':'0')}catch(e){}}
   else if(x.id==='qron'&&isOwner()){cfg.qrOrdering=x.checked;saveCfg();x.blur();render()}
+  else if(x.id==='logofile'&&isOwner()){if(x.files[0])saveLogo(x.files[0]);x.value=''}
   else if(d.cfg&&isOwner()){cfg[d.cfg]=['rate','tables','maxDisc','packing'].includes(d.cfg)?Math.max(0,+x.value||0):x.value.trim();if(d.cfg==='ownerPin')unlocked=true;saveCfg();showName()}
 });
 document.addEventListener('keydown',e=>{

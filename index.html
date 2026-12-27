@@ -76,7 +76,7 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 @media(max-width:560px){#items button{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items button{font-size:14px}}
 #kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
-#misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 76px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 12px}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
+#misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 12px}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
 nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}nav h1{min-width:0;overflow:hidden;text-overflow:ellipsis}nav .tabs{display:flex;gap:4px;width:100%;overflow-x:auto}
 </style>
 </head>
@@ -96,7 +96,7 @@ nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max
 <div id="held" class="row"></div>
 <div class="acts"><button data-a="move">Move table</button><button data-a="split">Split bill</button><button data-a="merge">Merge tables</button></div>
 <div id="cart"></div>
-<div id="misc"><button data-a="xopen" class="pri" aria-label="Add other dish" style="width:100%;font-size:24px">+</button><div id="xbox" class="panel" hidden><div class="one"><input id="xname" maxlength="60" placeholder="Food item" aria-label="Food description"><input id="xprice" type="number" min="0" step="any" placeholder="₹ each" aria-label="Amount each"><div class="xstep"><button data-a="xless" aria-label="Less">−</button><b id="xqty" style="min-width:32px;text-align:center">1</b><button data-a="xmore" aria-label="More">+</button></div></div><div class="mrow" style="align-items:center"><select id="xveg" aria-label="Veg or non-veg"><option value="1">Veg</option><option value="">Non-veg</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="xkot" checked style="width:auto">Send to kitchen</label></div><div class="mrow"><button data-a="xadd" class="pri">Add to order</button><button data-a="xclose">Close</button></div></div></div><div><button data-a="kot" style="width:100%">Send to kitchen</button><button id="sbtn" data-a="servedall" class="pri" style="width:100%;margin-top:6px" hidden>Served</button><div id="kstat" role="status"></div></div>
+<div id="misc"><button data-a="xopen" class="pri" aria-label="Add other dish" style="width:100%;font-size:24px">+</button><div id="xbox" class="panel" hidden><div class="one"><input id="xname" maxlength="60" placeholder="Food item" aria-label="Food description"><div class="xstep"><button data-a="xless" aria-label="Less">−</button><b id="xqty" style="min-width:32px;text-align:center">1</b><button data-a="xmore" aria-label="More">+</button></div><span class="mut">₹</span><input id="xprice" type="number" min="0" step="any" placeholder="Price" aria-label="Amount each"></div><div class="mrow" style="align-items:center"><select id="xveg" aria-label="Veg or non-veg"><option value="1">Veg</option><option value="">Non-veg</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="xkot" checked style="width:auto">Send to kitchen</label></div><div class="mrow"><button data-a="xadd" class="pri">Add to order</button><button data-a="xclose">Close</button></div></div></div><div><button data-a="kot" style="width:100%">Send to kitchen</button><button id="sbtn" data-a="servedall" class="pri" style="width:100%;margin-top:6px" hidden>Served</button><div id="kstat" role="status"></div></div>
 <div id="tot"></div>
 <div class="two"><label>Discount %<input id="disc" type="number" min="0" max="100"></label><label>Order note<input id="note"></label></div>
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
@@ -2473,6 +2473,12 @@ window.appStore = async function () {
     if (r.status !== 200) throw Object.assign(new Error(r.status), { status: r.status });
     return r.data;
   }
+  /* sync at once when the app is reopened or the network returns, not at the next tick */
+  const nap = ms => new Promise(done => {
+    const wake = () => { clearTimeout(t); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); done(); };
+    const t = setTimeout(wake, ms);
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
+  });
   async function poll() {
     for (;;) {
       let wait = 7000;
@@ -2481,7 +2487,7 @@ window.appStore = async function () {
         /* skip an answer that may be older than our own latest change */
         if (!state.same && before === writes) { ver = state.ver; role = state.role; who = state.name; listeners.forEach(f => f(state)); }
       } catch (e) { wait = e.status === 401 ? 2000 : 7000; }
-      await sleep(wait);
+      await nap(wait);
     }
   }
   /* keep trying until the change is saved, unless it is refused */
@@ -2516,6 +2522,8 @@ window.appStore = async function () {
     staff: async (action, x) => { const r = await api(action || 'staff', x); if (r.token) { token = r.token; set('hyvs_rs-token', token); } return r; },
     /* reloading clears everything the last person could see */
     people: () => savePeople(),
+    yearly: () => api('yearly'),
+    find: date => api('find', { date }),
     switchUser: () => {
       if (busy) { status('Still saving. Try again in a moment.'); return; }
       set('hyvs_rs-token', ''); location.reload();
@@ -2707,7 +2715,7 @@ function keep(o){
   if(!o.id){if(!o.lines.length)return;o.id=cur=uid('o');o.at=Date.now();draft=blank()}
   put('orders',o);
 }
-function fresh(){cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
+function fresh(){if($('#ticket')?.contains(document.activeElement))document.activeElement.blur();cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
 const tableOrder=t=>open().find(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
 function add(code){
   const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp);
@@ -2920,7 +2928,7 @@ function drawPos(){
   $('#items').innerHTML=m.filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>`<button data-add="${esc(x.code)}" class="${x.veg?'':'n'} ${o.lines.some(l=>l.code===x.code)?'on':''}" ${left(x)===0?'disabled':''} title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${stockTag(x)}</span><b>₹${x.price}</b></button>`).join('')||'<p class="mut">Nothing matches.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -2956,11 +2964,19 @@ function drawKitchen(){
   const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!(x.o.paidAt&&isDine(x.o))&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>a.k.at-b.k.at);
   $('#page').innerHTML=list.length?'<div class="mgrid">'+list.map(({o,k})=>`<div class="panel"><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span><br><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="row">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?' <b>Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>';
 }
+let findDate='',findText='',findList=null,findFor='';
+function findPanel(){
+  const q=findText.trim().toLowerCase(),hits=(findList||[]).map((b,i)=>({b,i})).filter(({b})=>!q||[b.no,b.phone,b.customer,b.table].join(' ').toLowerCase().includes(q));
+  return `<div class="panel"><b>Find a past bill</b><div class="row gap" style="flex-wrap:wrap"><input id="fdate" type="date" aria-label="Bill date" max="${ymd(Date.now())}" value="${findDate}"><input id="ftext" placeholder="Bill no, phone, name or table" aria-label="Narrow down" value="${esc(findText)}"><button class="pri" data-a="findbills">Find</button></div>${findList===null?'':hits.length?`<p class="mut">${hits.length} bill${hits.length>1?'s':''} on ${esc(findFor)}</p><div style="display:grid;gap:6px">${hits.map(({b,i})=>`<button data-a="oldbill" data-i="${i}">${esc(b.no)} · ${esc(b.time)} · ₹${b.total.toFixed(2)}${b.status==='Cancelled'?' · Cancelled':''}</button>`).join('')}</div>`:`<p class="mut">No bills found on ${esc(findFor)}.</p>`}</div>`;
+}
+const oldBillText=b=>[cfg.hotel||'HYVS_RS',cfg.address||'',cfg.gstin?'GSTIN: '+cfg.gstin:'','DUPLICATE COPY'+(b.status==='Cancelled'?' - CANCELLED':''),'Bill: '+b.no,'Date: '+findFor+' '+b.time,b.type+(b.table?' · '+b.table:''),b.customer||b.phone?'Customer: '+[b.customer,b.phone].filter(Boolean).join(' '):'','--------------------------------',
+  ...b.items.replace(/\(complimentary[^)]*\)/g,'(complimentary)').split('; '),'--------------------------------','Subtotal: ₹'+b.sub.toFixed(2),b.disc?'Discount: ₹'+b.disc.toFixed(2):'','CGST: ₹'+b.cgst.toFixed(2),'SGST: ₹'+b.sgst.toFixed(2),'TOTAL: ₹'+b.total.toFixed(2),'Paid by: '+b.pay].filter(Boolean).join('\n');
+document.addEventListener('input',e=>{if(e.target.id==='fdate')findDate=e.target.value;else if(e.target.id==='ftext')findText=e.target.value});
 function drawBills(){
   const l=paid();
   // unpaid orders that no table button leads to: takeaway, delivery, split bills
   const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
-  $('#page').innerHTML=(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${esc(o.table||o.type||'Order')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
+  $('#page').innerHTML=findPanel()+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${esc(o.table||o.type||'Order')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
 }
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
@@ -3007,6 +3023,29 @@ function drawCust(){
   $('#page').innerHTML=`<div class="panel"><b>Offer message</b><textarea id="offer" data-f="offer" rows="3" placeholder="e.g. 10% off on biryani this Sunday">${esc(val('offer'))}</textarea><p class="mut">Each Send opens WhatsApp with the message ready. You press send there. Only customers who agreed are offered.</p></div>
   <div class="panel scroll gap"><table><tr><th>Name</th><th>Mobile</th><th>Offers</th><th></th></tr>${list.map(c=>`<tr><td>${esc(c.name||'Customer')}</td><td>${esc(c.phone)}</td><td>${c.offers?'Agreed':'No'}</td><td><div class="row">${c.offers&&phoneOk(c.phone)?`<button data-a="offer" data-id="${c.id}">Send offer</button><button data-a="stop" data-id="${c.id}">Stop offers</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Customers appear here when you enter their number on a bill.</td></tr>'}</table></div>`;
 }
+let yearData=null,yearFY=true,yearMetric='sales';
+function yearPanel(){
+  const head='<div class="panel"><h3>Year on year</h3>';
+  if(!yearData)return head+'<button class="pri" data-a="yearly">Show yearly performance</button></div>';
+  // a financial year runs April to March and is named by both years
+  const years={},names=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],order=[...Array(12).keys()].map(i=>yearFY?(i+3)%12:i);
+  Object.entries(yearData).forEach(([k,v])=>{const y=+k.slice(0,4),m=+k.slice(5)-1,start=yearFY&&m<3?y-1:y;(years[start]||(years[start]={}))[m]=v[yearMetric]});
+  const ys=Object.keys(years).map(Number).sort(),last=ys[ys.length-1],prev=years[last-1];
+  const num=v=>v===undefined?'–':yearMetric==='bills'?String(v):'₹'+Math.round(v).toLocaleString('en-IN');
+  const change=(a,b)=>a===undefined||!b?'–':(a>=b?'▲ ':'▼ ')+Math.abs((a-b)/b*100).toFixed(1)+'%';
+  const title=y=>yearFY?y+'-'+String(y+1).slice(2):String(y);
+  const row=(label,cells)=>`<tr><td>${label}</td>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+  const sum=(y,ms)=>ms.reduce((a,m)=>a+(years[y]?.[m]||0),0),both=order.filter(m=>years[last]?.[m]!==undefined&&prev?.[m]!==undefined);
+  const table=ys.length?`<div class="scroll"><table><tr><th>Month</th>${ys.map(y=>`<th>${title(y)}</th>`).join('')}<th>Change</th></tr>
+    ${order.map(m=>row(names[m],[...ys.map(y=>num(years[y][m])),change(years[last][m],prev?.[m])])).join('')}
+    ${row('<b>Total</b>',[...ys.map(y=>'<b>'+num(sum(y,order))+'</b>'),'<b>'+change(both.length?sum(last,both):undefined,sum(last-1,both))+'</b>'])}</table></div>
+    <p class="mut">Change compares ${title(last)} with the year before. The total uses only months that have bills in both. The current month is still running.</p>`:'<p class="mut">No settled bills yet.</p>';
+  return head+`<div class="row gap"><select id="yrtype" aria-label="Type of year"><option value="fy" ${yearFY?'selected':''}>Financial year (Apr–Mar)</option><option value="cal" ${yearFY?'':'selected'}>Calendar year</option></select><select id="yrmetric" aria-label="Figure">${[['sales','Sales'],['bills','Number of bills'],['gst','GST'],['disc','Discounts']].map(([v,t])=>`<option value="${v}" ${v===yearMetric?'selected':''}>${t}</option>`).join('')}</select><button data-a="yearly">Refresh</button></div>${table}</div>`;
+}
+document.addEventListener('change',e=>{
+  const x=e.target;if(x.id==='yrtype')yearFY=x.value==='fy';else if(x.id==='yrmetric')yearMetric=x.value;else return;
+  x.blur();render();
+});
 function drawDash(){
   const list=sample?sampleBills():sales(),now=new Date(),v=o=>totals(o).total,sum=a=>a.reduce((s,o)=>s+v(o),0);
   const same=(a,b)=>ymd(a)===ymd(b);
@@ -3022,7 +3061,7 @@ function drawDash(){
   $('#page').innerHTML=(isOwner()?`<div class="panel"><b>Download for your accountant</b><div class="form gap">${field('from','From','date').replace('value=""',`value="${m1}"`)}${field('to','To','date').replace('value=""',`value="${ymd(now)}"`)}<button data-a="csv">Sales report</button><button data-a="gst">GST report</button><button data-a="backup">Full backup</button></div></div>`:'')+
   `<div class="row gap"><button id="sample">${sample?'Show my real sales':'Preview with sample data'}</button>${sample?'<b>SAMPLE FIGURES, not your sales</b>':''}</div>
   <div class="panel cards gap">${[['Sales today',rs(sum(today))],['Bills today',today.length],['Sales this month',rs(sum(month))],['Menu items',cfg.menu.length]].map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>
-  ${perf}<div class="charts"><div class="panel"><h3>Best sellers</h3><table><tr><th>Dish</th><th>Sold</th></tr>${top.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">No sales yet.</td></tr>'}</table></div>
+  ${isOwner()?yearPanel():''}${perf}<div class="charts"><div class="panel"><h3>Best sellers</h3><table><tr><th>Dish</th><th>Sold</th></tr>${top.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">No sales yet.</td></tr>'}</table></div>
   <div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
   <div class="charts"><div class="panel"><h3>Last 30 days</h3>${bars(days)}</div><div class="panel"><h3>Month by month, ${now.getFullYear()}</h3>${bars(months)}</div></div>`;
 }
@@ -3079,6 +3118,16 @@ const actions={
     o.email=m;put('orders',o);saveCustomer(o,0);
     location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' bill '+o.no)+'&body='+encodeURIComponent(billText(o))},
   servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render()},
+  yearly:async b=>{if(!db){say('Yearly figures need the Google Sheet connection.');return}
+    b.disabled=true;b.textContent='Reading the Sheet…';
+    try{yearData=await db.yearly()}catch(e){b.disabled=false;b.textContent='Try again';say('Could not read the yearly figures. Check that the new Code.gs is deployed.');return}
+    b.blur();render()},
+  findbills:async b=>{if(!db){say('Searching old bills needs the Google Sheet connection.');return}
+    if(!findDate){say('Choose a date first.');return}
+    const date=findDate;b.disabled=true;b.textContent='Searching…';
+    try{findList=await db.find(date);findFor=date}catch(e){b.disabled=false;b.textContent='Find';say('Could not search. Check that the new Code.gs is deployed.');return}
+    b.blur();render()},
+  oldbill:(b,d)=>showText(oldBillText(findList[+d.i])),
   ready:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true}:k);put('orders',o);render()},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},
@@ -3157,7 +3206,9 @@ document.addEventListener('click',e=>{
     if(!name||!(price>0)){$('#merr').textContent='Enter a name and a price.';return}
     if(!editing&&cfg.menu.some(x=>x.code===code)){$('#merr').textContent='That code is already used.';return}
     const old=cfg.menu.find(x=>x.code===code);
-    const recipe=$('#rs0')?[0,1,2,3].map(i=>({id:$('#rs'+i).value,qty:+$('#rq'+i).value})).filter(r=>r.id&&r.qty>0):old?.recipe||[];
+    const rows=$('#rs0')?[0,1,2,3].map(i=>{const id=$('#rs'+i).value,typed=$('#rq'+i).value;return{id,qty:typed===''&&['pieces','boxes','packets'].includes(data.stock[id]?.unit)?1:+typed}}).filter(r=>r.id):null;
+    if(rows?.some(r=>!(r.qty>0))){$('#merr').textContent='Enter how much stock one portion uses.';return}
+    const recipe=rows||old?.recipe||[];
     const item={code,name,price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe};
     cfg.menu=editing?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];editing=null;b.blur();saveCfg();render()}
 });

@@ -78,7 +78,7 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 @media(max-width:560px){#items button{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items button{font-size:14px}}
 #kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
-#misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 12px}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
+#misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 8px;margin:0}#xbox .ln input.nm{flex:1;width:0;min-width:0;padding:6px 8px}#xqty{min-width:22px;text-align:center}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
 #logo{height:44px;max-width:110px;object-fit:contain;border-radius:8px;margin-right:8px}#logo[hidden]{display:none}nav h1{font-size:23px;flex:1 1 0}@media(max-width:600px){nav h1{font-size:18px;white-space:normal;line-height:1.2}#logo{height:38px;max-width:70px}}
 .signcard{margin:auto;width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:18px;padding:30px 28px;box-shadow:0 18px 45px rgba(0,0,0,.09);text-align:center}
 .signlogo{display:block;height:84px;max-width:200px;object-fit:contain;margin:0 auto 10px}.signlogo[hidden],.signmark[hidden]{display:none}
@@ -152,7 +152,7 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft
 <div id="held" class="row"></div>
 <div class="acts"><button data-a="move">Move table</button><button data-a="split">Split bill</button><button data-a="merge">Merge tables</button></div>
 <div id="cart"></div>
-<div id="misc"><button data-a="xopen" class="pri" aria-label="Add other dish" style="width:100%;font-size:24px">+</button><div id="xbox" class="panel" hidden><div class="one"><input id="xname" maxlength="60" placeholder="Food item" aria-label="Food description"><div class="xstep"><button data-a="xless" aria-label="Less">−</button><b id="xqty" style="min-width:32px;text-align:center">1</b><button data-a="xmore" aria-label="More">+</button></div><span class="mut">₹</span><input id="xprice" type="number" min="0" step="any" placeholder="Price" aria-label="Amount each"></div><div class="mrow" style="align-items:center"><select id="xveg" aria-label="Veg or non-veg"><option value="1">Veg</option><option value="">Non-veg</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="xkot" checked style="width:auto">Send to kitchen</label></div><div class="mrow"><button data-a="xadd" class="pri">Add to order</button><button data-a="xclose">Close</button></div></div></div><div><button data-a="kot" style="width:100%">Send to kitchen</button><button id="sbtn" data-a="servedall" class="pri" style="width:100%;margin-top:6px" hidden>Served</button><div id="kstat" role="status"></div></div>
+<div id="misc"><div id="xbox" class="panel cl" hidden><div class="ln"><input id="xname" class="nm" maxlength="60" placeholder="Food item" aria-label="Food name"><button data-a="xless" aria-label="Less">−</button><b id="xqty">1</b><button data-a="xmore" aria-label="More">+</button><span class="mut">₹</span><input id="xprice" class="rt" type="number" min="0" step="any" placeholder="Price" aria-label="Price each"><b id="xtot">₹0.00</b></div><div class="one" style="margin-top:8px"><label><input type="checkbox" id="xkot" checked> Kitchen</label><button data-a="xadd" class="pri" style="flex:1">Add to order</button><button data-a="xclose" style="flex:none;width:auto;min-width:72px">Close</button></div></div></div><div><div class="one"><button data-a="xopen" class="pri" aria-label="Add other food" style="flex:0 0 48px;font-size:22px;padding:0">+</button><button data-a="kot" style="flex:1">Send to kitchen</button></div><button id="sbtn" data-a="servedall" class="pri" style="width:100%;margin-top:6px" hidden>Served</button><div id="kstat" role="status"></div></div>
 <div id="tot"></div>
 <div class="two"><label>Discount %<input id="disc" type="number" min="0" max="100"></label><label>Order note<input id="note"></label></div>
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
@@ -2858,17 +2858,19 @@ function add(code){
   if(left(m)===0){say(m.name+' is out of stock.');return}
   l?l.qty++:o.lines.push({code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:1});keep(o);render();
 }
-const xShow=on=>{$('#xbox').hidden=!on;$('[data-a=xopen]').hidden=on;if(on)$('#xname').focus()};
-const xStep=n=>{$('#xqty').textContent=Math.min(99,Math.max(1,+$('#xqty').textContent+n))};
+const xShow=on=>{$('#xbox').hidden=!on;if(on)$('#xname').focus()};
+const xTotal=()=>$('#xtot').textContent=money(Math.round((+$('#xprice').value||0)*100)*(+$('#xqty').textContent||1));
+const xStep=n=>{$('#xqty').textContent=Math.min(99,Math.max(1,+$('#xqty').textContent+n));xTotal()};
+document.addEventListener('input',e=>{if(e.target.id==='xprice')xTotal()});
 /* something typed in at the counter: a dish the kitchen makes, or just an amount such as packing */
 function addOther(){
   const dish=$('#xkot').checked,qty=+$('#xqty').textContent||1;
-  const o=order(),price=Math.round((+$('#xprice').value||0)*100)/100,name=$('#xname').value.trim()||(dish?'':'Extra charge'),veg=!!$('#xveg').value;
+  const o=order(),price=Math.round((+$('#xprice').value||0)*100)/100,name=$('#xname').value.trim()||(dish?'':'Extra charge'),veg=true;
   if(!name){say('Type the dish name.');$('#xname').focus();return}
   if(!(price>0&&price<=100000)){say('Enter the amount.');$('#xprice').focus();return}
   const same=o.lines.find(l=>l.code.startsWith('MISC-')&&l.name===name&&l.price===price&&l.veg===veg&&!l.nokot===dish&&!l.comp);
   same?same.qty+=qty:o.lines.push({code:uid('MISC-'),name,price,veg,cat:'Other',qty,...(dish?{}:{nokot:true})});
-  $('#xname').value=$('#xprice').value='';$('#xveg').value='1';$('#xqty').textContent='1';$('#xkot').checked=true;xShow(false);keep(o);say(name+' added.');render();
+  $('#xname').value=$('#xprice').value='';$('#xqty').textContent='1';$('#xtot').textContent=money(0);$('#xkot').checked=true;xShow(false);keep(o);say(name+' added.');render();
 }
 function setQty(o,i,q){
   const l=o.lines[i],m=cfg.menu.find(x=>x.code===l.code),n=m&&left(m);
@@ -3067,7 +3069,7 @@ function drawPos(){
   $('#items').innerHTML=m.filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>`<button data-add="${esc(x.code)}" class="${x.veg?'':'n'} ${o.lines.some(l=>l.code===x.code)?'on':''}" ${left(x)===0?'disabled':''} title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${stockTag(x)}</span><b>₹${x.price}</b></button>`).join('')||'<p class="mut">Nothing matches.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -3268,7 +3270,7 @@ function exportFile(kind){
 const actions={
   closedlg:()=>$('#dlg').close(),
   upipaid:(b,d)=>{$('#dlg').close();complete(+d.t)},
-  xopen:()=>xShow(true),
+  xopen:()=>xShow($('#xbox').hidden),
   xclose:()=>xShow(false),
   xless:()=>xStep(-1),
   xmore:()=>xStep(1),

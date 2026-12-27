@@ -2436,19 +2436,24 @@ window.appStore = async function () {
       box.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px';
       box.innerHTML = '<form class="panel" style="width:min(320px,100%)"><h2 style="margin:0 0 8px">Sign in</h2><p class="mut" id="pinmsg"></p><input id="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Your PIN"><button class="pri gap" style="width:100%">Sign in</button></form>';
       box.querySelector('#pinmsg').textContent = message;
-      const pick = picked();
-      if (pick) {
-        box.querySelector('h2').textContent = 'Sign in as ' + pick.name;
-        const other = document.createElement('button');
-        other.type = 'button'; other.textContent = 'Not ' + pick.name + '?'; other.style.cssText = 'width:100%;margin-top:8px';
-        other.onclick = () => { set('hyvs_rs-pick', ''); other.remove(); box.querySelector('h2').textContent = 'Sign in'; };
-        box.querySelector('form').appendChild(other);
-      }
-      box.querySelector('form').onsubmit = e => { e.preventDefault(); const pin = box.querySelector('#pinbox').value.trim(); if (pin) { box.remove(); done(pin); } };
+      // names saved on this device at the last sign-in
+      let people = [];
+      try { people = JSON.parse(get('hyvs_rs-people') || '[]'); } catch (e) { /* PIN alone still works */ }
+      const list = document.createElement('select');
+      list.setAttribute('aria-label', 'User');
+      list.style.cssText = 'width:100%;margin-bottom:8px';
+      list.add(new Option('Select user', ''));
+      const label = { owner: 'Owner', coowner: 'Co-owner', cashier: 'Cashier', chef: 'Chef', waiter: 'Waiter', cleaner: 'Cleaner' };
+      people.forEach(p => list.add(new Option(p.name === label[p.role] ? p.name : p.name + ' · ' + (label[p.role] || ''), p.id)));
+      list.value = picked()?.id || '';
+      if (list.selectedIndex < 0) list.value = '';
+      if (people.length) box.querySelector('#pinbox').before(list);
+      box.querySelector('form').onsubmit = e => { e.preventDefault(); const pin = box.querySelector('#pinbox').value.trim(); if (pin) { set('hyvs_rs-pick', list.value ? JSON.stringify({ id: list.value }) : ''); box.remove(); done(pin); } };
       document.body.appendChild(box);
       box.querySelector('#pinbox').focus();
     });
   }
+  const savePeople = () => api('people').then(l => set('hyvs_rs-people', JSON.stringify(l))).catch(() => {});
   function signIn() {
     return asking || (asking = (async () => {
       let message = 'Enter your PIN';
@@ -2456,7 +2461,7 @@ window.appStore = async function () {
         const pin = await askPin(message);
         try {
           const r = await run('login', pin, picked()?.id || '');
-          if (r.token) { token = r.token; set('hyvs_rs-token', token); set('hyvs_rs-pick', ''); ver = ''; return; }
+          if (r.token) { token = r.token; set('hyvs_rs-token', token); set('hyvs_rs-pick', ''); ver = ''; savePeople(); return; }
           message = r.wait ? 'Too many wrong PINs. Wait 15 minutes.' : 'Wrong PIN. Try again.';
         } catch (e) { message = 'Could not reach Google. Try again.'; }
       }
@@ -2494,6 +2499,7 @@ window.appStore = async function () {
   }
   const snap = (id, v) => ({ id, exists: !!v, data: () => structuredClone(v) });
   if (!token) await signIn();
+  else savePeople();
   setTimeout(poll);
   return {
     doc: path => ({
@@ -2509,10 +2515,9 @@ window.appStore = async function () {
     who: () => who,
     staff: async (action, x) => { const r = await api(action || 'staff', x); if (r.token) { token = r.token; set('hyvs_rs-token', token); } return r; },
     /* reloading clears everything the last person could see */
-    people: () => api('people'),
-    switchUser: pick => {
+    people: () => savePeople(),
+    switchUser: () => {
       if (busy) { status('Still saving. Try again in a moment.'); return; }
-      set('hyvs_rs-pick', pick ? JSON.stringify(pick) : '');
       set('hyvs_rs-token', ''); location.reload();
     }
   };
@@ -2589,7 +2594,7 @@ function loadStaff(){
   db.staff().then(r=>{staff=r.list;loadingStaff=false;if(tab==='set')render()},()=>{loadingStaff=false});
 }
 async function staffCall(action,x){
-  try{const r=await db.staff(action,x);if(r.error){say(r.error);return false}if(r.list)staff=r.list;return true}
+  try{const r=await db.staff(action,x);if(r.error){say(r.error);return false}if(r.list){staff=r.list;db.people()}return true}
   catch(e){say('Could not save. Check the connection and try again.');return false}
 }
 let savingStaff=false;
@@ -3093,9 +3098,7 @@ const actions={
     const c=data.customers[d.id];b.outerHTML=waLink(c.phone,offerText(),'Open WhatsApp')},
   stop:(b,d)=>{put('customers',{...data.customers[d.id],offers:false});render()},
   csv:()=>exportFile('csv'),gst:()=>exportFile('gst'),backup:()=>exportFile('backup'),
-  switch:async()=>{let list;try{list=await db.people()}catch(e){db.switchUser();return}
-    dialog(`<b>Who is signing in?</b><div class="gap" style="display:grid;gap:8px">${list.map(p=>`<button data-a="pickuser" data-id="${esc(p.id)}" data-n="${esc(p.name)}">${esc(p.name)}${p.name===roleName[p.role]?'':' · '+esc(roleName[p.role]||'')}</button>`).join('')}</div><button data-a="closedlg">Cancel</button>`)},
-  pickuser:(b,d)=>db.switchUser({id:d.id,name:d.n}),
+  switch:()=>db.switchUser(),
   user:()=>dialog(`<b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row"><button class="pri" data-a="switch">Switch user</button><button data-a="closedlg">Close</button></div>`),
   ssave:async()=>{
     if(savingStaff){say('Still saving the last person.');return}

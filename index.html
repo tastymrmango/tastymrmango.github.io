@@ -75,6 +75,7 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
 @media(max-width:560px){#items button{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items button{font-size:14px}}
 #kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.otype.pack{background:var(--acc);color:var(--on)}
+#packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .comp{width:auto;min-height:30px;padding:2px 10px;font-size:12px;margin-top:4px}
 #misc{margin-bottom:10px;padding:10px 12px}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
 nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}nav h1{min-width:0;overflow:hidden;text-overflow:ellipsis}nav .tabs{display:flex;gap:4px;width:100%;overflow-x:auto}
 </style>
@@ -91,6 +92,7 @@ nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max
 <div id="tables"></div>
 <div class="two"><input id="table" placeholder="Table no."><input id="customer" placeholder="Customer (walk-in)"></div>
 <textarea id="address" rows="2" maxlength="200" placeholder="Delivery address" aria-label="Delivery address" hidden></textarea>
+<label id="packrow" hidden><input type="checkbox" id="pack"> <span></span></label>
 <div id="held" class="row"></div>
 <div class="acts"><button data-a="move">Move table</button><button data-a="split">Split bill</button><button data-a="merge">Merge tables</button></div>
 <div id="cart"></div>
@@ -2566,8 +2568,9 @@ const isOwner=()=>serverRole()?serverRole()==='owner':(!cfg.ownerPin||unlocked);
 const maxDisc=()=>isOwner()?100:(cfg.maxDisc??5);
 const OWNER_TABS=['exp'];
 const isChef=()=>serverRole()==='chef';
-const hiddenTab=t=>isChef()?t!=='kitchen':OWNER_TABS.includes(t)&&!isOwner();
-const roleName={owner:'Owner',cashier:'Cashier',chef:'Chef'};
+const hiddenTab=t=>serverRole()==='cleaner'?true:isWaiter()?!['pos','kitchen'].includes(t):isChef()?t!=='kitchen':OWNER_TABS.includes(t)&&!isOwner();
+const roleName={owner:'Owner',coowner:'Co-owner',cashier:'Cashier',chef:'Chef',waiter:'Waiter',cleaner:'Cleaner'};
+const isWaiter=()=>serverRole()==='waiter';
 /* employees and chefs, loaded for the owner when Setup is opened */
 let staff=null,editStaff=null,loadingStaff=false;
 function loadStaff(){
@@ -2580,10 +2583,10 @@ async function staffCall(action,x){
 }
 function clearStaffForm(){editStaff=null;delete form.sname;delete form.sphone;delete form.spin;delete form.srole}
 function staffPanel(){
-  if(!staff){loadStaff();return'<div class="panel gap" style="max-width:640px"><b>Employees and chefs</b><p class="mut">Loading…</p></div>'}
+  if(!staff){loadStaff();return'<div class="panel gap" style="max-width:640px"><b>Staff and co-owners</b><p class="mut">Loading…</p></div>'}
   return`<div class="panel gap" style="max-width:640px"><b>Employees and chefs</b><p class="mut">Each person signs in with their own PIN. A chef sees only the kitchen. Once you add a cashier, the shared cashier PIN stops working.</p>
   <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Mobile</th><th></th></tr>${staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' <span class="neg">(blocked)</span>'}</td><td>${roleName[s.role]}</td><td>${esc(s.phone)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-a="sedit" data-id="${s.id}">Edit</button><button data-a="sblock" data-id="${s.id}">${s.active?'Block':'Allow'}</button><button data-a="sdel" data-id="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nobody added yet.</td></tr>'}</table></div>
-  <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole"><option value="cashier">Cashier</option><option value="chef" ${val('srole')==='chef'?'selected':''}>Chef</option></select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
+  <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole">${['cashier','chef','waiter','cleaner','coowner'].map(r=>`<option value="${r}" ${val('srole')===r?'selected':''}>${roleName[r]}</option>`).join('')}</select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
   <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="opin">Change PIN</button></div></div>`;
 }
 /* who is signed in, at the top right */
@@ -2642,8 +2645,9 @@ async function start(){
 }
 
 /* ---------- money and stock ---------- */
+const amount=l=>l.comp?0:Math.round(l.price*100)*l.qty;
 function totals(o){
-  const sub=o.lines.reduce((a,l)=>a+Math.round(l.price*100)*l.qty,0);
+  const sub=o.lines.reduce((a,l)=>a+amount(l),0);
   const disc=Math.round(sub*(o.disc||0)/100),tax=sub-disc;
   const rate=o.rate??cfg.rate,half=Math.round(tax*rate/200);
   return{sub,disc,tax,half,rate,total:tax+2*half};
@@ -2671,15 +2675,25 @@ const stockTag=m=>{const n=left(m);return n===null?'':`<small class="stk ${n<=5?
 /* ---------- orders ---------- */
 function blank(){return{id:null,type:'Dine-in',table:'',customer:'',phone:'',offers:false,note:'',lines:[],disc:0,at:0}}
 const order=()=>(cur&&data.orders[cur])||draft;
+/* takeaway and delivery orders carry one packing charge, unless the box is unticked */
+const packCharge=()=>Math.max(0,+(cfg.packing??20)||0);
+function syncPack(o){
+  if(o.paidAt)return;
+  const i=o.lines.findIndex(l=>l.code==='PACK'),want=!isDine(o)&&!o.noPack&&o.lines.some(l=>l.code!=='PACK');
+  if(want&&i<0&&packCharge()>0)o.lines.push({code:'PACK',name:'Packing charge',price:packCharge(),veg:true,cat:'Other',qty:1,nokot:true});
+  else if(!want&&i>=0)o.lines.splice(i,1);
+}
+
 /* an order is stored only once it has items */
 function keep(o){
+  syncPack(o);
   if(!o.id){if(!o.lines.length)return;o.id=cur=uid('o');o.at=Date.now();draft=blank()}
   put('orders',o);
 }
 function fresh(){cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
 const tableOrder=t=>open().find(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
 function add(code){
-  const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code);
+  const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp);
   if(left(m)===0){say(m.name+' is out of stock.');return}
   l?l.qty++:o.lines.push({code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:1});keep(o);render();
 }
@@ -2688,14 +2702,14 @@ function addOther(dish){
   const o=order(),price=Math.round((+$('#xprice').value||0)*100)/100,name=$('#xname').value.trim()||(dish?'':'Extra charge'),veg=!!$('#xveg').value;
   if(!name){say('Type the dish name.');$('#xname').focus();return}
   if(!(price>0&&price<=100000)){say('Enter the amount.');$('#xprice').focus();return}
-  const same=o.lines.find(l=>l.code.startsWith('MISC-')&&l.name===name&&l.price===price&&l.veg===veg&&!l.nokot===dish);
+  const same=o.lines.find(l=>l.code.startsWith('MISC-')&&l.name===name&&l.price===price&&l.veg===veg&&!l.nokot===dish&&!l.comp);
   same?same.qty++:o.lines.push({code:uid('MISC-'),name,price,veg,cat:'Other',qty:1,...(dish?{}:{nokot:true})});
   $('#xname').value=$('#xprice').value='';$('#xveg').value='1';keep(o);say(name+' added.');render();
 }
 function setQty(o,i,q){
   const l=o.lines[i],m=cfg.menu.find(x=>x.code===l.code),n=m&&left(m);
   if(q>l.qty&&n!=null&&q>l.qty+n){q=l.qty+n;say('Only '+n+' more '+l.name+' in stock.')}
-  if(q<1)o.lines.splice(i,1);else l.qty=q;
+  if(q<1){if(l.code==='PACK')o.noPack=true;o.lines.splice(i,1)}else l.qty=q;
   keep(o);render();
 }
 
@@ -2725,7 +2739,7 @@ function billText(o){
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
     ...(o.cancelled?['*** CANCELLED ***']:[]),
     r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),where(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
-    ...o.lines.flatMap(l=>[l.name,r('  '+l.qty+' x '+l.price.toFixed(2),n(Math.round(l.price*100)*l.qty))]),'-'.repeat(W),
+    ...o.lines.flatMap(l=>[l.name,r('  '+l.qty+' x '+l.price.toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
     r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
     ...(!o.paidAt?[]:o.given!=null?[r('Paid ('+o.pay+')',n(paise(o.given))),r('Balance',n(paise(o.given)-t.total))]:['Paid by '+o.pay]),'Thank you! Visit again.'].join('\n');
@@ -2747,6 +2761,7 @@ function showBill(o){
   showText(billText(o),qr,phoneOk(o.phone)&&o.paidAt?waLink(o.phone,billText(o),'Send on WhatsApp'):'');
 }
 async function complete(received){
+  if(isWaiter())return;
   const o=order(),t=totals(o);if(paying||!ready||!o.lines.length)return;
   if((o.disc||0)>maxDisc()){say('Discount above '+maxDisc()+'% needs the owner.');return}
   const g=$('#given').value,method=$('#method').value;
@@ -2779,17 +2794,17 @@ function moveDialog(){
 }
 function splitDialog(){
   const o=order();if(!o.lines.length){say('Add dishes first.');return}
-  dialog(`<b>Split by dish</b><p class="mut">Enter how many of each dish go on the second bill.</p>${o.lines.map((l,i)=>`<div class="row gap"><span class="grow">${esc(l.name)} (${l.qty})</span><input type="number" min="0" max="${l.qty}" data-split="${i}" value="0" style="width:80px"></div>`).join('')}<div class="row gap"><button data-a="dosplit" class="pri">Make second bill</button><button data-a="closedlg">Close</button></div><hr><b>Or share equally</b><div class="row gap"><input id="ways" type="number" min="2" max="20" value="2" style="width:80px"> people <button data-a="share">Show each share</button></div><div id="shares" class="qr"></div>`);
+  dialog(`<b>Split by dish</b><p class="mut">Enter how many of each dish go on the second bill.</p>${o.lines.map((l,i)=>l.code==='PACK'?'':`<div class="row gap"><span class="grow">${esc(l.name)}${l.comp?' (complimentary)':''} (${l.qty})</span><input type="number" min="0" max="${l.qty}" data-split="${i}" value="0" style="width:80px"></div>`).join('')}<div class="row gap"><button data-a="dosplit" class="pri">Make second bill</button><button data-a="closedlg">Close</button></div><hr><b>Or share equally</b><div class="row gap"><input id="ways" type="number" min="2" max="20" value="2" style="width:80px"> people <button data-a="share">Show each share</button></div><div id="shares" class="qr"></div>`);
 }
 function doSplit(){
   const o=order(),moved=[],sent={...(o.sent||{})},newSent={};
-  const counts=o.lines.map((l,i)=>Math.min(l.qty,Math.max(0,Math.floor(+$(`[data-split="${i}"]`).value||0))));
+  const counts=o.lines.map((l,i)=>Math.min(l.qty,Math.max(0,Math.floor(+$(`[data-split="${i}"]`)?.value||0))));
   const n=counts.reduce((a,b)=>a+b,0);
-  if(!n||n===o.lines.reduce((a,l)=>a+l.qty,0)){say('Move at least one dish, and leave at least one.');return}
+  if(!n||n===o.lines.reduce((a,l)=>a+(l.code==='PACK'?0:l.qty),0)){say('Move at least one dish, and leave at least one.');return}
   o.lines.forEach((l,i)=>{const q=counts[i];if(!q)return;moved.push({...l,qty:q});l.qty-=q;
     const s=l.nokot?0:Math.min(q,sent[l.name]||0);if(s){sent[l.name]-=s;newSent[l.name]=(newSent[l.name]||0)+s}});
   o.lines=o.lines.filter(l=>l.qty);o.sent=sent;keep(o);
-  const second={...blank(),id:uid('o'),at:Date.now(),type:o.type,table:o.table,address:o.address,customer:o.customer,phone:o.phone,disc:o.disc,lines:moved,sent:newSent};
+  const second={...blank(),id:uid('o'),at:Date.now(),type:o.type,table:o.table,address:o.address,customer:o.customer,phone:o.phone,disc:o.disc,lines:moved,sent:newSent,noPack:true};
   put('orders',second);cur=second.id;$('#dlg').close();say('Second bill created. Settle each one separately.');render();
 }
 function mergeDialog(){
@@ -2799,7 +2814,7 @@ function mergeDialog(){
 }
 function doMerge(id){
   const o=order(),x=data.orders[id];if(!x)return;
-  x.lines.forEach(l=>{const same=o.lines.find(a=>a.code===l.code&&a.price===l.price);same?same.qty+=l.qty:o.lines.push({...l})});
+  x.lines.forEach(l=>{const same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp);same?same.qty+=l.qty:o.lines.push({...l})});
   o.sent={...(o.sent||{})};for(const k in x.sent||{})o.sent[k]=(o.sent[k]||0)+x.sent[k];
   o.kots=[...(o.kots||[]),...(x.kots||[])];o.disc=Math.min(o.disc||0,x.disc||0);
   keep(o);drop('orders',id);$('#dlg').close();say('Orders merged. The lower discount of the two is kept.');render();
@@ -2813,7 +2828,7 @@ async function accept(id){
   delete data.requests[id];if(!db.claim)drop('requests',id);
   let o=tableOrder(r.table);const made=!o;
   if(made)o={...blank(),id:uid('o'),at:Date.now(),table:r.table,lines:[]};
-  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;const l=o.lines.find(x=>x.code===m.code);l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
+  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;const l=o.lines.find(x=>x.code===m.code&&!x.comp);l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
   if(r.note)o.note=[o.note,r.note].filter(Boolean).join('; ');
   if(!o.lines.length){render();return}
   cur=o.id;data.orders[o.id]=o;sendKitchen(o,true);render();
@@ -2835,9 +2850,11 @@ const setv=(s,v)=>{const e=$(s);if(e!==document.activeElement)e.value=v};
 function render(){
   showName();
   drawUser();
+  $('#done').hidden=isWaiter();
+  if(serverRole()==='cleaner'){document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
   document.querySelectorAll('[data-tab]').forEach(b=>{b.hidden=hiddenTab(b.dataset.tab);b.classList.toggle('on',b.dataset.tab===tab)});
-  const waiting=open().concat(paid()).flatMap(o=>o.kots||[]).filter(k=>!k.done&&Date.now()-k.at<864e5).length;
+  const waiting=open().concat(paid()).flatMap(o=>o.kots||[]).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length;
   $('[data-tab=kitchen]').textContent='Kitchen'+(waiting?' ('+waiting+')':'');
   if(!isChef())drawRequests();else $('#requests').innerHTML='';
   $('#pos').hidden=tab!=='pos';$('#page').hidden=tab==='pos';
@@ -2853,7 +2870,7 @@ function drawPos(){
   const o=order(),m=menu(),cats=['All',...new Set(m.map(x=>x.cat))];
   if(!cats.includes(cat))cat='All';
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
-  setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#phone').placeholder=o.type==='Delivery'?'Customer mobile':'WhatsApp no.';setv('#disc',o.disc||0);
+  setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#packrow').hidden=isDine(o)||!packCharge();$('#pack').checked=!o.noPack;$('#packrow span').textContent='Add packing charge ₹'+packCharge();$('#phone').placeholder=o.type==='Delivery'?'Customer mobile':'WhatsApp no.';setv('#disc',o.disc||0);
   $('#offers').checked=!!o.offers;$('#disc').max=maxDisc();
   const held=open();
   $('#held').innerHTML=held.length?'<span class="mut">Open orders:</span>'+held.map(x=>`<button data-open="${esc(x.id)}" class="${x.id===cur?'pri':''}">${esc(x.table||x.type||'Order')} · ${money(totals(x).total)}</button>`).join(''):'';
@@ -2862,7 +2879,7 @@ function drawPos(){
   $('#items').innerHTML=m.filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>`<button data-add="${esc(x.code)}" class="${x.veg?'':'n'} ${o.lines.some(l=>l.code===x.code)?'on':''}" ${left(x)===0?'disabled':''} title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${stockTag(x)}</span><b>₹${x.price}</b></button>`).join('')||'<p class="mut">Nothing matches.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="top"><span>${l.nokot?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><b>${money(Math.round(l.price*100)*l.qty)}</b></div><div class="bot"><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">@ ₹</span><input type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="top"><span>${l.nokot?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><b>${money(amount(l))}</b></div><button class="comp ${l.comp?'pri':''}" data-comp="${i}" aria-pressed="${!!l.comp}">${l.comp?'✓ Complimentary, not charged':'Mark complimentary'}</button><div class="bot"><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">@ ₹</span><input type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -2884,7 +2901,7 @@ function kitchenStatus(o,changes){
   if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
   else if(sent.length){
     cls='sent';
-    text=sent.every(k=>k.done)?'✓ Served':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
+    text=sent.every(k=>k.servedAt)?'✓ Served':sent.every(k=>k.done)?'✓ Ready to serve':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
   }
   s.textContent=text;s.className=cls;
 }
@@ -2894,8 +2911,8 @@ function syncPay(){
   $('#upi').innerHTML=method!=='UPI'||!o.lines.length?'':cfg.upi?qrSvg(upiLink(t.total,where(o)))+`<small>Scan to pay ${money(t.total)}. Check the money has arrived before settling.</small>`:'<small class="mut">To show a QR code here, the owner adds the UPI ID in Setup.</small>';
 }
 function drawKitchen(){
-  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.k.done&&Date.now()-x.k.at<864e5).sort((a,b)=>a.k.at-b.k.at);
-  $('#page').innerHTML=list.length?'<div class="mgrid">'+list.map(({o,k})=>`<div class="panel"><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span><br><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="row"><button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Served</button><button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button></div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>';
+  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>a.k.at-b.k.at);
+  $('#page').innerHTML=list.length?'<div class="mgrid">'+list.map(({o,k})=>`<div class="panel"><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span><br><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="row">${k.done||isWaiter()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Served</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?' <b>Ready to serve</b>':''}<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button></div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>';
 }
 function drawBills(){
   const l=paid();
@@ -2953,22 +2970,26 @@ function drawDash(){
   const months=[...Array(12)].map((_,i)=>[new Date(2000,i,1).toLocaleString('en-IN',{month:'short'}),sum(list.filter(o=>{const d=new Date(o.paidAt);return d.getMonth()===i&&d.getFullYear()===now.getFullYear()}))]);
   const days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return[d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),sum(list.filter(o=>same(o.paidAt,d)))]});
   const sold={};list.forEach(o=>o.lines.forEach(l=>sold[l.name]=(sold[l.name]||0)+l.qty));
+  const by={},perDay={};
+  all().flatMap(o=>o.kots||[]).filter(k=>k.servedAt).forEach(k=>{const n=k.servedBy,t=(k.servedAt-k.at)/6e4,w=by[n]||(by[n]={n:0,t:0,max:0}),day=ymd(k.servedAt),d=perDay[day]||(perDay[day]={});w.n++;w.t+=t;w.max=Math.max(w.max,t);d[n]=(d[n]||0)+1});
+  const table=(head,rows)=>`<div class="scroll"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" class="mut">Nothing marked served yet.</td></tr>`}</table></div>`;
+  const perf=`<div class="panel"><h3>Waiter performance</h3>${table(['Served by','Orders','Avg min','Slowest min'],Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([n,w])=>[n,w.n,(w.t/w.n).toFixed(1),Math.round(w.max)]))}<h3>Most delivered each day</h3>${table(['Date','Served by','Orders'],Object.keys(perDay).sort().reverse().slice(0,30).map(day=>{const c=perDay[day],m=Math.max(...Object.values(c));return[day,Object.keys(c).filter(n=>c[n]===m).join(', '),m]}))}</div>`;
   const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]).slice(0,8),m1=ymd(now).slice(0,8)+'01';
   $('#page').innerHTML=(isOwner()?`<div class="panel"><b>Download for your accountant</b><div class="form gap">${field('from','From','date').replace('value=""',`value="${m1}"`)}${field('to','To','date').replace('value=""',`value="${ymd(now)}"`)}<button data-a="csv">Sales report</button><button data-a="gst">GST report</button><button data-a="backup">Full backup</button></div></div>`:'')+
   `<div class="row gap"><button id="sample">${sample?'Show my real sales':'Preview with sample data'}</button>${sample?'<b>SAMPLE FIGURES, not your sales</b>':''}</div>
   <div class="panel cards gap">${[['Sales today',rs(sum(today))],['Bills today',today.length],['Sales this month',rs(sum(month))],['Menu items',cfg.menu.length]].map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>
-  <div class="charts"><div class="panel"><h3>Best sellers</h3><table><tr><th>Dish</th><th>Sold</th></tr>${top.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">No sales yet.</td></tr>'}</table></div>
+  ${perf}<div class="charts"><div class="panel"><h3>Best sellers</h3><table><tr><th>Dish</th><th>Sold</th></tr>${top.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">No sales yet.</td></tr>'}</table></div>
   <div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
   <div class="charts"><div class="panel"><h3>Last 30 days</h3>${bars(days)}</div><div class="panel"><h3>Month by month, ${now.getFullYear()}</h3>${bars(months)}</div></div>`;
 }
 function drawSet(){
   const own=isOwner();let kp=false;try{kp=localStorage.getItem('hyvs_rs-kotprint')==='1'}catch(e){}
-  const input=([k,l,type])=>`<label style="display:block;margin-bottom:8px">${l}<input data-cfg="${k}" type="${type||'text'}" value="${esc(cfg[k]??({tables:8,maxDisc:5})[k]??'')}" ${ready?'':'disabled'}></label>`;
+  const input=([k,l,type])=>`<label style="display:block;margin-bottom:8px">${l}<input data-cfg="${k}" type="${type||'text'}" value="${esc(cfg[k]??({tables:8,maxDisc:5,packing:20})[k]??'')}" ${ready?'':'disabled'}></label>`;
   $('#page').innerHTML='<div class="panel" style="max-width:520px"><b>This device</b><div class="themes">'+SKINS.map(([k,n,c])=>`<button data-theme-pick="${k}" class="${k===skin?'on':''}"><i style="background:${c}"></i>${n}</button>`).join('')+'</div>'+
   `<p><label><input type="checkbox" id="kotprint" ${kp?'checked':''}> Show a kitchen ticket to print when I send an order</label></p>`+
   (serverRole()?`<p>Signed in as <b>${esc(db.who())}</b>. <button data-a="switch">Switch user</button></p>`:cfg.ownerPin?`<p>Signed in as <b>${own?'owner':'cashier'}</b>. <button data-a="${own?'lock':'unlock'}">${own?'Switch to cashier':'Owner sign in'}</button></p>`:'')+
   '</div>'+
-  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+[['hotel','Restaurant name'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div></div>'+
+  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+[['hotel','Restaurant name'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div></div>'+
   (serverRole()?`<div class="panel gap"><b>QR table ordering</b><p class="mut">Customers can order from any internet connection. Staff accept each order before it goes to the kitchen.</p><label><input type="checkbox" id="qron" ${cfg.qrOrdering?'checked':''}> Accept orders from table QR codes</label>${cfg.qrOrdering?'<div class="row gap"><button data-a="tableqr">Show table QR codes</button></div><div id="tableqr"></div>':''}</div>`:'')+(serverRole()?staffPanel():''):'<p class="mut gap">Only the owner can change hotel details.</p>');
 }
 
@@ -2984,7 +3005,7 @@ function exportFile(kind){
   const from=val('from')||ymd(Date.now()).slice(0,8)+'01',to=val('to')||ymd(Date.now());
   const list=paid().filter(o=>ymd(o.paidAt)>=from&&ymd(o.paidAt)<=to).reverse(),r=p=>(p/100).toFixed(2);
   if(kind==='backup'){saveFile('hyvs_rs-backup-'+ymd(Date.now())+'.json',JSON.stringify({cfg,...data},null,1));return}
-  if(kind==='csv'){saveFile(`sales-${from}-to-${to}.csv`,csv([['Bill','Date','Type','Table','Payment','Items','Subtotal','Discount','Taxable','CGST','SGST','Total','Status','Delivery address'],...list.map(o=>{const t=totals(o);return[o.no,ymd(o.paidAt),o.type||'Dine-in',o.table,o.pay,o.lines.map(l=>l.qty+' x '+l.name).join('; '),r(t.sub),r(t.disc),r(t.tax),r(t.half),r(t.half),r(t.total),o.cancelled?'Cancelled':'Paid',o.type==='Delivery'?o.address||'':'']})]));return}
+  if(kind==='csv'){saveFile(`sales-${from}-to-${to}.csv`,csv([['Bill','Date','Type','Table','Payment','Items','Subtotal','Discount','Taxable','CGST','SGST','Total','Status','Delivery address'],...list.map(o=>{const t=totals(o);return[o.no,ymd(o.paidAt),o.type||'Dine-in',o.table,o.pay,o.lines.map(l=>l.qty+' x '+l.name+(l.comp?' (complimentary)':'')).join('; '),r(t.sub),r(t.disc),r(t.tax),r(t.half),r(t.half),r(t.total),o.cancelled?'Cancelled':'Paid',o.type==='Delivery'?o.address||'':'']})]));return}
   const days={};list.filter(o=>!o.cancelled).forEach(o=>{const t=totals(o),k=ymd(o.paidAt)+'|'+t.rate,d=days[k]||(days[k]={n:0,tax:0,half:0,total:0});d.n++;d.tax+=t.tax;d.half+=t.half;d.total+=t.total});
   saveFile(`gst-${from}-to-${to}.csv`,csv([['Date','SAC','GST %','Bills','Taxable value','CGST','SGST','Invoice total'],...Object.entries(days).map(([k,d])=>[k.split('|')[0],'996331',k.split('|')[1],d.n,r(d.tax),r(d.half),r(d.half),r(d.total)]),[],['Cancelled bills',list.filter(o=>o.cancelled).map(o=>o.no).join(' ')]]));
 }
@@ -3003,6 +3024,7 @@ const actions={
   moveto:(b,d)=>{const o=order();o.table=d.t;o.type='Dine-in';keep(o);$('#dlg').close();render()},
   share:()=>{const n=Math.min(20,Math.max(2,Math.floor(+$('#ways').value)||2)),t=totals(order()).total,each=Math.floor(t/n),last=t-each*(n-1);
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},
+  served:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render()},
   ready:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true}:k);put('orders',o);render()},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},
@@ -3054,6 +3076,7 @@ document.addEventListener('click',e=>{
   else if(d.add)add(d.add);
   else if(d.d){b.blur();setQty(o,+d.i,o.lines[+d.i].qty+ +d.d)}
   else if(d.del){b.blur();setQty(o,+d.del,0)}
+  else if(d.comp){b.blur();const l=o.lines[+d.comp];l.comp=!l.comp;keep(o);render()}
   else if(d.table){const h=tableOrder(d.table);
     if(h&&h.id!==cur){fresh();cur=h.id}else if(!h){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}
@@ -3088,13 +3111,14 @@ document.addEventListener('change',e=>{
   if(d.f){if(['cdate','emonth'].includes(x.id)){x.blur();render()}}
   else if(x.name==='type'){o.type=x.value;keep(o);render()}
   else if(['table','customer','phone','note','address'].includes(x.id)){o[x.id]=x.value.trim();keep(o);render()}
+  else if(x.id==='pack'){o.noPack=!x.checked;keep(o);render()}
   else if(x.id==='offers'){o.offers=x.checked;keep(o)}
   else if(x.id==='disc'){if(+x.value>maxDisc()){say('Discount above '+maxDisc()+'% needs the owner.');x.value=o.disc=maxDisc()}keep(o);render()}
   else if(d.rate&&isOwner()){o.lines[+d.rate].price=Math.max(0,+x.value||0);x.blur();keep(o);render()}
   else if(d.qty){const q=Math.max(0,Math.floor(+x.value||0));x.blur();setQty(o,+d.qty,q)}
   else if(x.id==='kotprint'){try{localStorage.setItem('hyvs_rs-kotprint',x.checked?'1':'0')}catch(e){}}
   else if(x.id==='qron'&&isOwner()){cfg.qrOrdering=x.checked;saveCfg();x.blur();render()}
-  else if(d.cfg&&isOwner()){cfg[d.cfg]=['rate','tables','maxDisc'].includes(d.cfg)?Math.max(0,+x.value||0):x.value.trim();if(d.cfg==='ownerPin')unlocked=true;saveCfg();showName()}
+  else if(d.cfg&&isOwner()){cfg[d.cfg]=['rate','tables','maxDisc','packing'].includes(d.cfg)?Math.max(0,+x.value||0):x.value.trim();if(d.cfg==='ownerPin')unlocked=true;saveCfg();showName()}
 });
 document.addEventListener('keydown',e=>{
   if(tab!=='pos'||$('#dlg').open)return;

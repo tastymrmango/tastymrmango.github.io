@@ -13,7 +13,9 @@ async function run(fn, ...args) {
 }
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HYVS_RS billing</title>
+<title>Billing</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#e4e7eb;--card:#fff;--acc:#d9480f;--on:#fff;--soft:#fff0e8;--side:#fff;--veg:#188038;--non:#b3261e;--s1:#257de0;--s2:#f47230;--s3:#00b894}
@@ -120,11 +122,23 @@ pre{font-size:14px;color:var(--fg)}
 dialog{font-size:17px}dialog label{display:block}dialog select,dialog input:not([type=checkbox]):not([type=radio]){margin-top:4px;min-height:44px}
 @media(max-width:560px){#items button{font-size:15px}}
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}}
+
+/* softer look: friendlier type, warm paper background, gentle depth */
+:root{--shadow:0 1px 2px rgba(60,30,10,.05),0 6px 18px rgba(60,30,10,.06)}
+:root:not([data-skin=plum]):not([data-skin=ocean]):not([data-skin=leaf]):not([data-skin=dark]){--bg:#faf6f1;--fg:#2b2320;--mut:#75685f;--line:#ece3da;--card:#fffdfb;--side:#fffdfb;--acc:#c2500f;--soft:#fdeee2}
+body{font-family:"Plus Jakarta Sans",system-ui,Roboto,sans-serif;font-size:14.5px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+nav{box-shadow:var(--shadow);border-bottom-width:1px;border-bottom-color:var(--line)}nav h1{font-family:Fraunces,Georgia,serif;font-size:21px}
+button,input,select{border-radius:12px}button{font-weight:600;transition:transform .08s,box-shadow .15s,background-color .15s}button:active:not(:disabled){transform:scale(.97)}
+button.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.06));box-shadow:0 3px 10px rgba(80,30,0,.18)}
+.panel{border-radius:16px;box-shadow:var(--shadow)}.panel h3,.panel>b{letter-spacing:-.01em}.ticket{border-top-width:4px}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+#items button{font-weight:500;font-size:14px;overflow-wrap:break-word;word-break:normal;padding-left:6px;padding-right:8px;gap:6px}#items button b{font-weight:800}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <div id="app">
-<nav><img id="logo" alt="" hidden><h1 id="hotel">HYVS_RS</h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
+<nav><img id="logo" alt="" hidden><h1 id="hotel"></h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
 <div class="body"><div id="status">Loading saved data…</div>
 <section id="pos">
 <div id="requests"></div>
@@ -2486,7 +2500,7 @@ window.appStore = async function () {
         img.hidden = !logo;
         box.querySelector('.signmark').hidden = !!logo;
       };
-      showBrand(get('hyvs_rs-name') || 'HYVS_RS', get('hyvs_rs-logo'));
+      showBrand(get('hyvs_rs-name') || '', get('hyvs_rs-logo'));
       run('brand').then(b => {
         set('hyvs_rs-name', b.hotel); set('hyvs_rs-logo', b.logo);
         showBrand(b.hotel, b.logo);
@@ -2641,7 +2655,7 @@ const SKINS=[['white','White','#d9480f'],['plum','Plum','#7a2e5d'],['ocean','Oce
 let skin='white';try{skin=localStorage.getItem('hyvs_rs-theme')||'white'}catch(e){}
 document.documentElement.dataset.skin=skin;
 /* ---------- state ---------- */
-let cfg={hotel:'HYVS_RS',address:'Enter hotel address',gstin:'Enter GSTIN',fssai:'Enter FSSAI number',rate:5,menu:SEED};
+let cfg={hotel:'',address:'Enter hotel address',gstin:'Enter GSTIN',fssai:'Enter FSSAI number',rate:5,menu:SEED};
 const COLS=['orders','stock','expenses','closings','customers','requests'];
 const data=Object.fromEntries(COLS.map(c=>[c,{}]));
 let tab='pos',cur=null,db=null,ready=false,cat='All',search='',sample=false,editing=null,draft=blank(),unlocked=false,paying=false,kots=0;
@@ -2664,7 +2678,7 @@ function toast(t){
 const say=(t,alert)=>{const el=$('#status');el.textContent=t;el.classList.toggle('alert',!!alert);if(tab==='set'&&!alert&&t!=='Connected.')toast(t)};
 /* the name saved in Setup; remembered so it also shows before the data arrives */
 function showName(){
-  cfg.hotel=cfg.hotel||'HYVS_RS';
+  if(!cfg.hotel)return;
   $('#hotel').textContent=document.title=cfg.hotel;
   const i=$('#logo'),l=cfg.logo||'';
   i.hidden=!l;if(l&&i.getAttribute('src')!==l)i.src=l;
@@ -2767,7 +2781,8 @@ async function start(){
     render();
   };
   const fail=()=>say('Could not load saved data.');
-  db.doc('config/main').onSnapshot(s=>{hasCfg=s.exists;if(s.exists&&!pending('config/main'))cfg={...cfg,...JSON.parse(JSON.stringify(s.data()))};arrived('config')},fail);
+  db.doc('config/main').onSnapshot(s=>{hasCfg=s.exists;if(s.exists&&!pending('config/main'))cfg={...cfg,...JSON.parse(JSON.stringify(s.data()))};
+    cfg.hotel=cfg.hotel||'HYVS_RS';arrived('config')},fail);
   COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
     const next={};s.docs.forEach(d=>{next[d.id]=JSON.parse(JSON.stringify(d.data()))});
     for(const id in data[c])if(pending(c+'/'+id))next[id]=data[c][id];
@@ -2796,16 +2811,23 @@ function loadHistory(){
 }
 const paid=()=>Object.values({...history,...data.orders}).filter(o=>o.paidAt).sort((a,b)=>b.paidAt-a.paidAt);
 const sales=()=>paid().filter(o=>!o.cancelled);
+const sameName=t=>String(t||'').trim().toLowerCase();
+function recipeFor(l){
+  const m=l.code&&cfg.menu.find(m=>m.code===l.code);
+  if(m?.recipe?.length)return m.recipe;
+  const x=Object.values(data.stock).find(x=>['pieces','boxes','packets'].includes(x.unit)&&sameName(x.name)===sameName(l.name));
+  return x?[{id:x.id,qty:1}]:[];
+}
 function usage(lines){
   const u={};
-  lines.forEach(l=>(cfg.menu.find(m=>m.code===l.code)?.recipe||[]).forEach(r=>u[r.id]=num((u[r.id]||0)+r.qty*l.qty)));
+  lines.forEach(l=>recipeFor(l).forEach(r=>u[r.id]=num((u[r.id]||0)+r.qty*l.qty)));
   return u;
 }
 /* stock entered by hand, less what paid bills have used */
 const onHand=x=>num(x.qty-all().filter(o=>o.paidAt&&!o.cancelled).reduce((a,o)=>a+(o.used?.[x.id]||0),0));
 /* portions still available, counting open orders; null when the dish is not linked */
 function left(m){
-  const r=(m.recipe||[]).filter(r=>data.stock[r.id]&&r.qty>0);if(!r.length)return null;
+  const r=recipeFor(m).filter(r=>data.stock[r.id]&&r.qty>0);if(!r.length)return null;
   const held=usage([...open().flatMap(o=>o.lines),...(cur?[]:draft.lines)]);
   return Math.max(0,Math.min(...r.map(r=>Math.floor((onHand(data.stock[r.id])-(held[r.id]||0))/r.qty+1e-9))));
 }
@@ -3105,7 +3127,7 @@ function drawStock(){
   const list=Object.values(data.stock).sort((a,b)=>a.name.localeCompare(b.name)),have=new Map(list.map(x=>[x.id,onHand(x)])),buy=list.filter(x=>have.get(x.id)<=x.min);
   $('#page').innerHTML=`<div class="panel"><b>Add stock item</b><div class="form gap">${field('iname','Item, e.g. Chicken')}${field('iqty','Quantity now','number','min="0" step="any"')}<label>Unit<select id="iunit" data-f="iunit">${['kg','g','litre','ml','boxes','packets','pieces'].map(u=>`<option ${val('iunit')===u?'selected':''}>${u}</option>`).join('')}</select></label>${field('imin','Low alert at','number','min="0" step="any"')}<button data-a="iadd" class="pri">Add item</button></div></div>
   <div class="panel gap"><b>To buy (${buy.length})</b>${buy.length?`<ul>${buy.map(x=>`<li>${esc(x.name)}: ${num(Math.max(x.min*2-have.get(x.id),1))} ${esc(x.unit)} suggested, ${num(have.get(x.id))} left</li>`).join('')}</ul><button data-a="copybuy">Copy list</button>`:'<p class="mut">Nothing is running low.</p>'}</div>
-  <div class="panel scroll gap"><table><tr><th>Item</th><th>In stock</th><th>Used by</th><th>Update</th></tr>${list.map(x=>{const q=have.get(x.id);return`<tr><td>${esc(x.name)}</td><td class="${q<=x.min?'neg':''}">${q} ${esc(x.unit)}${q<=0?' (out)':q<=x.min?' (low)':''}</td><td class="mut">${cfg.menu.filter(m=>m.recipe?.some(r=>r.id===x.id)).map(m=>esc(m.name)).join(', ')||'Not linked'}</td><td><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" step="any" placeholder="Qty" id="q${x.id}" data-f="q${x.id}" value="${esc(val('q'+x.id))}" style="width:80px"><button data-a="stock" data-id="${x.id}" data-s="1">Bought</button><button data-a="stock" data-id="${x.id}" data-s="-1">Wasted</button>${isOwner()?`<button data-a="idel" data-id="${x.id}">Delete</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="4" class="mut">No stock items yet. Add them above, then link them to dishes on the Menu card.</td></tr>'}</table></div>`;
+  <div class="panel scroll gap"><table><tr><th>Item</th><th>In stock</th><th>Used by</th><th>Update</th></tr>${list.map(x=>{const q=have.get(x.id);return`<tr><td>${esc(x.name)}</td><td class="${q<=x.min?'neg':''}">${q} ${esc(x.unit)}${q<=0?' (out)':q<=x.min?' (low)':''}</td><td class="mut">${cfg.menu.filter(m=>recipeFor(m).some(r=>r.id===x.id)).map(m=>esc(m.name)).join(', ')||'Not linked'}${isOwner()?`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><select id="ld${x.id}" aria-label="Dish that uses ${esc(x.name)}" style="min-width:120px"><option value="">Link a dish…</option>${cfg.menu.map(m=>`<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('')}</select><input id="lq${x.id}" type="number" min="0" step="any" value="${['pieces','boxes','packets'].includes(x.unit)?1:''}" placeholder="${esc(x.unit)}" aria-label="Used per portion" style="width:64px"><button data-a="slink" data-id="${x.id}">Link</button></div>`:''}</td><td><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" step="any" placeholder="Qty" id="q${x.id}" data-f="q${x.id}" value="${esc(val('q'+x.id))}" style="width:80px"><button data-a="stock" data-id="${x.id}" data-s="1">Bought</button><button data-a="stock" data-id="${x.id}" data-s="-1">Wasted</button>${isOwner()?`<button data-a="idel" data-id="${x.id}">Delete</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="4" class="mut">No stock items yet. Add them above, then link them to dishes on the Menu card.</td></tr>'}</table></div>`;
 }
 function dayFigures(date){
   const bills=sales().filter(o=>ymd(o.paidAt)===date),by=p=>bills.filter(o=>o.pay===p).reduce((a,o)=>a+totals(o).total,0);
@@ -3295,6 +3317,10 @@ const actions={
   stock:(b,d)=>{const q=+val('q'+d.id),x=data.stock[d.id];if(!(q>0)){say('Enter a quantity first.');return}
     /* never leave a negative figure behind */
     put('stock',{...x,qty:num(x.qty+Math.max(q*d.s,-Math.max(0,onHand(x))))});delete form['q'+d.id];render()},
+  slink:(b,d)=>{const code=$('#ld'+d.id).value,qty=+$('#lq'+d.id).value,m=cfg.menu.find(m=>m.code===code);
+    if(!m){say('Choose the dish first.');return}
+    if(!(qty>0)){say('Enter how much one portion uses.');return}
+    m.recipe=[...(m.recipe||[]).filter(r=>r.id!==d.id),{id:d.id,qty}];saveCfg();b.blur();say(m.name+' is linked. New bills will reduce this stock.');render()},
   idel:(b,d)=>sure(b,d)&&(drop('stock',d.id),render()),
   copybuy:b=>copyText([...document.querySelectorAll('#page li')].map(l=>l.textContent).join('\n')).then(()=>b.textContent='Copied'),
   closeday:()=>{const date=val('cdate')||ymd(Date.now()),f=dayFigures(date);

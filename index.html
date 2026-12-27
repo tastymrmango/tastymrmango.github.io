@@ -2491,7 +2491,7 @@ window.appStore = async function () {
       const box = document.createElement('div');
       box.id = 'signin';
       box.style.cssText = 'position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(160deg,var(--soft),var(--bg) 60%);display:flex;padding:20px';
-      box.innerHTML = '<form class="signcard"><img class="signlogo" alt="" hidden><div class="signmark" aria-hidden="true"></div><h2 class="signname"></h2><p class="mut" id="pinmsg"></p><label id="userlabel" for="userpick">Your name</label><label for="pinbox">PIN</label><input id="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter your PIN"><button class="pri">Sign in</button></form>';
+      box.innerHTML = '<form class="signcard"><img class="signlogo" alt="" hidden><div class="signmark" aria-hidden="true"></div><h2 class="signname"></h2><p class="mut" id="pinmsg"></p><label id="userlabel" for="userpick">Your name</label><label for="pinbox">PIN</label><input id="pinbox" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="20" placeholder="Enter your PIN"><button class="pri">Sign in</button></form>';
       const showBrand = (name, logo) => {
         box.querySelector('.signname').textContent = name;
         box.querySelector('.signmark').textContent = name.charAt(0).toUpperCase();
@@ -2731,8 +2731,8 @@ function staffPanel(){
   if(!staff){loadStaff();return'<div class="panel gap" style="max-width:640px"><b>Staff and co-owners</b><p class="mut">Loading…</p></div>'}
   return`<div class="panel gap" style="max-width:640px"><b>Employees and chefs</b><p class="mut">Each person signs in with their own PIN. A chef sees only the kitchen. Once you add a cashier, the shared cashier PIN stops working.</p>
   <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Mobile</th><th></th></tr>${staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' <span class="neg">(blocked)</span>'}</td><td>${roleName[s.role]}</td><td>${esc(s.phone)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-a="sedit" data-id="${s.id}">Edit</button><button data-a="sblock" data-id="${s.id}">${s.active?'Block':'Allow'}</button><button data-a="sdel" data-id="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nobody added yet.</td></tr>'}</table></div>
-  <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole">${['cashier','chef','waiter','cleaner','coowner'].map(r=>`<option value="${r}" ${val('srole')===r?'selected':''}>${roleName[r]}</option>`).join('')}</select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
-  <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}${field('opin2','Type it again','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button class="pri" data-a="opin">Save new PIN</button></div><p id="pinnote" class="${pinGood?'ok':'wait'}" role="status">${esc(pinNote)}</p></div>`;
+  <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole">${['cashier','chef','waiter','cleaner','coowner'].map(r=>`<option value="${r}" ${val('srole')===r?'selected':''}>${roleName[r]}</option>`).join('')}</select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 20 letters or numbers)','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
+  <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 20 letters or numbers)','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}${field('opin2','Type it again','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}<button class="pri" data-a="opin">Save new PIN</button></div><p id="pinnote" class="${pinGood?'ok':'wait'}" role="status">${esc(pinNote)}</p></div>`;
 }
 /* who is signed in, at the top right */
 function drawUser(){
@@ -3243,7 +3243,7 @@ function saveSetup(){
 }
 async function changePin(){
   const a=val('opin').trim(),b=val('opin2').trim(),note=(t,good)=>{pinNote=t;pinGood=!!good;const n=$('#pinnote');if(n){n.textContent=t;n.className=good?'ok':'wait'}toast(t)};
-  if(!/^\d{6,12}$/.test(a)){note('Use 6 to 12 digits.');return}
+  if(!/^[A-Za-z0-9]{6,20}$/.test(a)){note('Use 6 to 20 letters or numbers.');return}
   if(a!==b){note('The two PINs do not match.');return}
   note('Saving…',true);
   try{
@@ -3251,6 +3251,14 @@ async function changePin(){
     if(r.error){note(r.error);return}
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
+}
+const APP_VERSION='5.0';
+let scriptVer='';
+/* asks the live deployment, so this shows what is really running, not what was last pasted in */
+function showVersion(){
+  let el=$('#vers');if(!el){el=document.createElement('p');el.id='vers';el.className='mut';$('#page').append(el)}
+  el.textContent='App version '+APP_VERSION+' · Google script '+(scriptVer||'checking…');
+  if(!scriptVer)run('brand').then(b=>{scriptVer=b.version||'older than 5.0';if(tab==='set')showVersion()}).catch(()=>{el.textContent='App version '+APP_VERSION+' · Google script: could not check'});
 }
 function drawSet(){
   const own=isOwner();let kp=false;try{kp=localStorage.getItem('hyvs_rs-kotprint')==='1'}catch(e){}
@@ -3261,6 +3269,7 @@ function drawSet(){
   '</div>'+
   (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+logoForm()+[['hotel','Restaurant name'],['billcode','Bill code, e.g. TM (blank = from name)'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div><div class="savebar"><button class="pri" id="savesetup" data-a="savesetup" '+(Object.keys(setupDraft).length&&ready?'':'disabled')+'>Save changes</button><span id="savenote" class="'+(Object.keys(setupDraft).length?'wait':'ok')+'">'+setupNote()+'</span></div></div>'+
   (serverRole()?`<div class="panel gap"><b>QR table ordering</b><p class="mut">Customers can order from any internet connection. Staff accept each order before it goes to the kitchen.</p><label><input type="checkbox" id="qron" ${cfg.qrOrdering?'checked':''}> Accept orders from table QR codes</label>${cfg.qrOrdering?'<div class="row gap"><button data-a="tableqr">Show table QR codes</button></div><div id="tableqr"></div>':''}</div>`:'')+(serverRole()?staffPanel():''):'<p class="mut gap">Only the owner can change hotel details.</p>');
+  showVersion();
 }
 
 /* ---------- downloads ---------- */
@@ -3369,7 +3378,7 @@ const actions={
     if(savingStaff){say('Still saving the last person.');return}
     const id=editStaff,old=staff.find(s=>s.id===id),x={id,name:val('sname').trim(),role:val('srole')||'cashier',phone:val('sphone'),pin:val('spin'),active:old?old.active:true};
     if(!x.name){say('Enter a name.');return}
-    if((!old&&!x.pin)||(x.pin&&!/^\d{6,12}$/.test(x.pin))){say('A PIN is 6 to 12 digits.');return}
+    if((!old&&!x.pin)||(x.pin&&!/^[A-Za-z0-9]{6,20}$/.test(x.pin))){say('A PIN is 6 to 20 letters or numbers.');return}
     // show the person straight away, and put things back if Google refuses
     const before=staff,typed={sname:form.sname,sphone:form.sphone,spin:form.spin,srole:form.srole},row={id:id||'saving',name:x.name,role:x.role,phone:x.phone,active:x.active};
     savingStaff=true;staff=old?staff.map(s=>s.id===id?row:s):[...staff,row];clearStaffForm();render();say('Saving…');
@@ -3383,7 +3392,7 @@ const actions={
   opin:()=>changePin(),
   savesetup:()=>saveSetup(),
   lock:()=>{unlocked=false;render()},
-  unlock:()=>dialog('<b>Owner PIN</b><input id="pin" type="password" inputmode="numeric" class="gap"><div class="row gap"><button class="pri" data-a="dounlock">Sign in</button><button data-a="closedlg">Cancel</button></div>'),
+  unlock:()=>dialog('<b>Owner PIN</b><input id="pin" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" class="gap"><div class="row gap"><button class="pri" data-a="dounlock">Sign in</button><button data-a="closedlg">Cancel</button></div>'),
   dounlock:()=>{if($('#pin').value===cfg.ownerPin){unlocked=true;$('#dlg').close();render()}else{$('#pin').value='';$('#pin').placeholder='Wrong PIN'}},
   tableqr:async()=>{try{const list=await db.tables();$('#tableqr').innerHTML='<div class="tq gap">'+list.map(t=>`<div class="qr panel"><b>Table ${esc(t.table.slice(1))}</b>${qrSvg(t.url)}<small>Scan to order</small></div>`).join('')+'</div><button data-a="printqr" class="gap">Print codes</button>'}catch(e){say('Could not get the table codes. Try again.')}},
   printqr:()=>printHtml([...document.querySelectorAll('#tableqr .tq>div')].map(d=>'<div style="text-align:center;break-inside:avoid">'+d.innerHTML+'</div>').join(''))

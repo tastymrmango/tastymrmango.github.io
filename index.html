@@ -84,6 +84,9 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 .signname{margin:0;font:700 24px Georgia,serif;color:var(--acc);overflow-wrap:anywhere}#pinmsg{margin:4px 0 20px}
 .signcard label{display:block;text-align:left;font-size:13px;font-weight:600;color:var(--fg);margin:0 0 6px}
 .signcard select,.signcard input{width:100%;min-height:46px;border-radius:10px;margin-bottom:16px;font-size:16px}.signcard .pri{width:100%;min-height:48px;border-radius:10px;margin-top:4px;font-size:16px}
+.savebar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);border-top:1px solid var(--line);padding:10px 0 2px;margin-top:8px}
+.ok{color:var(--veg);font-weight:700}.wait{color:var(--non);font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;width:max-content;max-width:90vw;padding:12px 20px;border-radius:10px;background:var(--fg);color:var(--bg);font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 nav{flex-wrap:wrap}nav #user{border:1px solid var(--line);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}nav h1{min-width:0;overflow:hidden;text-overflow:ellipsis}nav .tabs{display:flex;gap:4px;width:100%;overflow-x:auto}
 /* readability: darker text, larger type, clearer edges */
 :root{--fg:#111418;--mut:#3b4450;--line:#c5cbd3;--acc:#b93a06;--veg:#11662b;--non:#a31b14}
@@ -2463,7 +2466,7 @@ window.appStore = async function () {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* stays signed in until the page closes */ } };
-  let token = get('hyvs_rs-token'), ver = '', writes = 0, busy = 0, role = null, who = '', asking = null;
+  let token = get('hyvs_rs-token'), ver = '', writes = 0, busy = 0, role = null, who = '', asking = null, repinning = false;
   const listeners = [];
   const status = t => { document.querySelector('#status').textContent = t; };
   /* a full-screen PIN box, so nothing is visible behind it */
@@ -2534,8 +2537,9 @@ window.appStore = async function () {
     })().finally(() => { asking = null; }));
   }
   async function api(action, payload) {
+    const used = token;
     const r = JSON.parse(await run('api', token, action, payload ? JSON.stringify(payload) : ''));
-    if (r.status === 401) await signIn();
+    if (r.status === 401 && used === token && !repinning) await signIn();
     if (r.status !== 200) throw Object.assign(new Error(r.status), { status: r.status });
     return r.data;
   }
@@ -2585,7 +2589,11 @@ window.appStore = async function () {
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
     role: () => role,
     who: () => who,
-    staff: async (action, x) => { const r = await api(action || 'staff', x); if (r.token) { token = r.token; set('hyvs_rs-token', token); } return r; },
+    staff: async (action, x) => {
+      if (action === 'ownerpin') repinning = true;
+      try { const r = await api(action || 'staff', x); if (r.token) { token = r.token; set('hyvs_rs-token', token); ver = ''; } return r; }
+      finally { repinning = false; }
+    },
     /* reloading clears everything the last person could see */
     people: () => savePeople(),
     yearly: () => api('yearly'),
@@ -2648,7 +2656,12 @@ const ymd=t=>{const d=new Date(t);return[d.getFullYear(),String(d.getMonth()+1).
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const val=id=>form[id]??'';
 const field=(id,label,type='text',extra='')=>`<label>${label}<input id="${id}" data-f="${id}" type="${type}" value="${esc(val(id))}" ${extra}></label>`;
-const say=(t,alert)=>{const el=$('#status');el.textContent=t;el.classList.toggle('alert',!!alert)};
+let toastTimer;
+function toast(t){
+  let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.textContent=t;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,5000);
+}
+const say=(t,alert)=>{const el=$('#status');el.textContent=t;el.classList.toggle('alert',!!alert);if(tab==='set'&&!alert&&t!=='Connected.')toast(t)};
 /* the name saved in Setup; remembered so it also shows before the data arrives */
 function showName(){
   cfg.hotel=cfg.hotel||'HYVS_RS';
@@ -2673,7 +2686,7 @@ function saveLogo(file){
     }
     URL.revokeObjectURL(url);
     if(out.length>=45000){say('That picture is too detailed. Choose a simpler logo.',true);return}
-    cfg.logo=out;saveCfg();showName();document.activeElement.blur();render();say('Logo saved.');
+    cfg.logo=out;saveCfg();showName();document.activeElement.blur();render();say('Logo saved.');toast('Logo saved.');
   };
   img.src=url;
 }
@@ -2705,7 +2718,7 @@ function staffPanel(){
   return`<div class="panel gap" style="max-width:640px"><b>Employees and chefs</b><p class="mut">Each person signs in with their own PIN. A chef sees only the kitchen. Once you add a cashier, the shared cashier PIN stops working.</p>
   <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Mobile</th><th></th></tr>${staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' <span class="neg">(blocked)</span>'}</td><td>${roleName[s.role]}</td><td>${esc(s.phone)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-a="sedit" data-id="${s.id}">Edit</button><button data-a="sblock" data-id="${s.id}">${s.active?'Block':'Allow'}</button><button data-a="sdel" data-id="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nobody added yet.</td></tr>'}</table></div>
   <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole">${['cashier','chef','waiter','cleaner','coowner'].map(r=>`<option value="${r}" ${val('srole')===r?'selected':''}>${roleName[r]}</option>`).join('')}</select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
-  <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button data-a="opin">Change PIN</button></div></div>`;
+  <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 12 digits)','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}${field('opin2','Type it again','password','inputmode="numeric" maxlength="12" autocomplete="new-password"')}<button class="pri" data-a="opin">Save new PIN</button></div><p id="pinnote" class="${pinGood?'ok':'wait'}" role="status">${esc(pinNote)}</p></div>`;
 }
 /* who is signed in, at the top right */
 function drawUser(){
@@ -3169,14 +3182,47 @@ function drawDash(){
   <div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
   <div class="charts"><div class="panel"><h3>Last 30 days</h3>${bars(days)}</div><div class="panel"><h3>Month by month, ${now.getFullYear()}</h3>${bars(months)}</div></div>`;
 }
+let setupDraft={},setupState='',pinNote='',pinGood=false;
+const setupNote=()=>Object.keys(setupDraft).length?'● Not saved yet':setupState;
+function paintSave(){
+  const b=$('#savesetup'),n=$('#savenote');if(!b)return;
+  b.disabled=!Object.keys(setupDraft).length||!ready;n.textContent=setupNote();n.className=Object.keys(setupDraft).length?'wait':'ok';
+}
+function editSetup(x){
+  const k=x.dataset.cfg;
+  if(x.value===String(cfg[k]??({tables:8,maxDisc:5,packing:20})[k]??''))delete setupDraft[k];else setupDraft[k]=x.value;
+  setupState='';paintSave();
+}
+function saveSetup(){
+  if(!isOwner()||!Object.keys(setupDraft).length)return;
+  for(const [k,v] of Object.entries(setupDraft))cfg[k]=['rate','tables','maxDisc','packing'].includes(k)?Math.max(0,+v||0):v.trim();
+  if('ownerPin' in setupDraft)unlocked=true;
+  setupDraft={};setupState='Saving…';saveCfg();showName();render();paintSave();
+  const t=setInterval(()=>{
+    if(pending('config/main'))return;clearInterval(t);
+    if($('#status').textContent.startsWith('Not saved')){setupState='Not saved. Please try again.';toast(setupState)}else{setupState='✓ Saved';toast('Settings saved.')}
+    paintSave();
+  },300);
+}
+async function changePin(){
+  const a=val('opin').trim(),b=val('opin2').trim(),note=(t,good)=>{pinNote=t;pinGood=!!good;const n=$('#pinnote');if(n){n.textContent=t;n.className=good?'ok':'wait'}toast(t)};
+  if(!/^\d{6,12}$/.test(a)){note('Use 6 to 12 digits.');return}
+  if(a!==b){note('The two PINs do not match.');return}
+  note('Saving…',true);
+  try{
+    const r=await db.staff('ownerpin',{pin:a});
+    if(r.error){note(r.error);return}
+    delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
+  }catch(e){note('Could not save. Check the connection and try again.')}
+}
 function drawSet(){
   const own=isOwner();let kp=false;try{kp=localStorage.getItem('hyvs_rs-kotprint')==='1'}catch(e){}
-  const input=([k,l,type])=>`<label style="display:block;margin-bottom:8px">${l}<input data-cfg="${k}" type="${type||'text'}" value="${esc(cfg[k]??({tables:8,maxDisc:5,packing:20})[k]??'')}" ${ready?'':'disabled'}></label>`;
+  const input=([k,l,type])=>`<label style="display:block;margin-bottom:8px">${l}<input data-cfg="${k}" type="${type||'text'}" value="${esc(setupDraft[k]??cfg[k]??({tables:8,maxDisc:5,packing:20})[k]??'')}" ${ready?'':'disabled'}></label>`;
   $('#page').innerHTML='<div class="panel" style="max-width:520px"><b>This device</b><div class="themes">'+SKINS.map(([k,n,c])=>`<button data-theme-pick="${k}" class="${k===skin?'on':''}"><i style="background:${c}"></i>${n}</button>`).join('')+'</div>'+
   `<p><label><input type="checkbox" id="kotprint" ${kp?'checked':''}> Show a kitchen ticket to print when I send an order</label></p>`+
   (serverRole()?`<p>Signed in as <b>${esc(db.who())}</b>. <button data-a="switch">Switch user</button></p>`:cfg.ownerPin?`<p>Signed in as <b>${own?'owner':'cashier'}</b>. <button data-a="${own?'lock':'unlock'}">${own?'Switch to cashier':'Owner sign in'}</button></p>`:'')+
   '</div>'+
-  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+logoForm()+[['hotel','Restaurant name'],['billcode','Bill code, e.g. TM (blank = from name)'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div></div>'+
+  (own?'<div class="panel gap" style="max-width:520px"><b>Hotel and billing</b><div class="gap">'+logoForm()+[['hotel','Restaurant name'],['billcode','Bill code, e.g. TM (blank = from name)'],['address','Address'],['gstin','GSTIN'],['fssai','FSSAI no.'],['rate','GST % (total)','number'],['upi','UPI ID (for the QR code)'],['upiName','Name shown to the payer'],['tables','Number of tables','number'],['maxDisc','Largest discount a cashier can give, %','number'],['packing','Packing charge for takeaway and delivery, ₹ per order (0 = none)','number'],...(serverRole()?[]:[['ownerPin','Owner PIN for this device (empty = no sign in)']])].map(input).join('')+'</div><div class="savebar"><button class="pri" id="savesetup" data-a="savesetup" '+(Object.keys(setupDraft).length&&ready?'':'disabled')+'>Save changes</button><span id="savenote" class="'+(Object.keys(setupDraft).length?'wait':'ok')+'">'+setupNote()+'</span></div></div>'+
   (serverRole()?`<div class="panel gap"><b>QR table ordering</b><p class="mut">Customers can order from any internet connection. Staff accept each order before it goes to the kitchen.</p><label><input type="checkbox" id="qron" ${cfg.qrOrdering?'checked':''}> Accept orders from table QR codes</label>${cfg.qrOrdering?'<div class="row gap"><button data-a="tableqr">Show table QR codes</button></div><div id="tableqr"></div>':''}</div>`:'')+(serverRole()?staffPanel():''):'<p class="mut gap">Only the owner can change hotel details.</p>');
 }
 
@@ -3283,7 +3329,8 @@ const actions={
   scancel:()=>{clearStaffForm();render()},
   sblock:async(b,d)=>{const s=staff.find(x=>x.id===d.id);if(await staffCall('staffsave',{...s,active:!s.active}))render()},
   sdel:async(b,d)=>{if(!sure(b,d))return;if(await staffCall('staffdel',{id:d.id})){if(editStaff===d.id)clearStaffForm();render()}},
-  opin:async()=>{if(await staffCall('ownerpin',{pin:val('opin')})){delete form.opin;say('Your PIN is changed. Use the new one next time.');render()}},
+  opin:()=>changePin(),
+  savesetup:()=>saveSetup(),
   lock:()=>{unlocked=false;render()},
   unlock:()=>dialog('<b>Owner PIN</b><input id="pin" type="password" inputmode="numeric" class="gap"><div class="row gap"><button class="pri" data-a="dounlock">Sign in</button><button data-a="closedlg">Cancel</button></div>'),
   dounlock:()=>{if($('#pin').value===cfg.ownerPin){unlocked=true;$('#dlg').close();render()}else{$('#pin').value='';$('#pin').placeholder='Wrong PIN'}},
@@ -3334,6 +3381,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const x=e.target;
+  if(x.dataset.cfg){editSetup(x);return}
   if(x.dataset.f){form[x.dataset.f]=x.value;if(tab==='close'&&x.id!=='cdate')diff(dayFigures(val('cdate')||ymd(Date.now())))}
   else if(x.id==='search'){search=x.value;drawPos()}
   else if(x.id==='given')drawTotals();
@@ -3357,9 +3405,8 @@ document.addEventListener('change',e=>{
   else if(d.rate&&isOwner()){o.lines[+d.rate].price=Math.max(0,+x.value||0);x.blur();keep(o);render()}
   else if(d.qty){const q=Math.max(0,Math.floor(+x.value||0));x.blur();setQty(o,+d.qty,q)}
   else if(x.id==='kotprint'){try{localStorage.setItem('hyvs_rs-kotprint',x.checked?'1':'0')}catch(e){}}
-  else if(x.id==='qron'&&isOwner()){cfg.qrOrdering=x.checked;saveCfg();x.blur();render()}
+  else if(x.id==='qron'&&isOwner()){cfg.qrOrdering=x.checked;saveCfg();x.blur();render();toast('Table ordering setting saved.')}
   else if(x.id==='logofile'&&isOwner()){if(x.files[0])saveLogo(x.files[0]);x.value=''}
-  else if(d.cfg&&isOwner()){cfg[d.cfg]=['rate','tables','maxDisc','packing'].includes(d.cfg)?Math.max(0,+x.value||0):x.value.trim();if(d.cfg==='ownerPin')unlocked=true;saveCfg();showName()}
 });
 document.addEventListener('keydown',e=>{
   if(tab!=='pos'||$('#dlg').open)return;

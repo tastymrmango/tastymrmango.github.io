@@ -2429,6 +2429,7 @@ window.appStore = async function () {
   const status = t => { document.querySelector('#status').textContent = t; };
   /* a full-screen PIN box, so nothing is visible behind it */
   const picked = () => { try { return JSON.parse(get('hyvs_rs-pick') || 'null'); } catch (e) { return null; } };
+  const cachedPeople = () => { try { return JSON.parse(get('hyvs_rs-people') || '[]'); } catch (e) { return []; } };
   function askPin(message) {
     return new Promise(done => {
       const box = document.createElement('div');
@@ -2436,21 +2437,33 @@ window.appStore = async function () {
       box.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px';
       box.innerHTML = '<form class="panel" style="width:min(320px,100%)"><h2 style="margin:0 0 8px">Sign in</h2><p class="mut" id="pinmsg"></p><input id="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Your PIN"><button class="pri gap" style="width:100%">Sign in</button></form>';
       box.querySelector('#pinmsg').textContent = message;
-      // names saved on this device at the last sign-in
-      let people = [];
-      try { people = JSON.parse(get('hyvs_rs-people') || '[]'); } catch (e) { /* PIN alone still works */ }
       const list = document.createElement('select');
+      list.id = 'userpick';
       list.setAttribute('aria-label', 'User');
       list.style.cssText = 'width:100%;margin-bottom:8px';
-      list.add(new Option('Select user', ''));
+      box.querySelector('#pinbox').before(list);
+      let fresh = false;
       const label = { owner: 'Owner', coowner: 'Co-owner', cashier: 'Cashier', chef: 'Chef', waiter: 'Waiter', cleaner: 'Cleaner' };
-      people.forEach(p => list.add(new Option(p.name === label[p.role] ? p.name : p.name + ' · ' + (label[p.role] || ''), p.id)));
-      list.value = picked()?.id || '';
-      if (list.selectedIndex < 0) list.value = '';
-      if (people.length) box.querySelector('#pinbox').before(list);
-      box.querySelector('form').onsubmit = e => { e.preventDefault(); const pin = box.querySelector('#pinbox').value.trim(); if (pin) { set('hyvs_rs-pick', list.value ? JSON.stringify({ id: list.value }) : ''); box.remove(); done(pin); } };
+      const fill = people => {
+        const chosen = list.value || picked()?.id || '';
+        list.length = 0;
+        list.add(new Option(people.length ? 'Select your name' : 'Loading names…', ''));
+        people.forEach(p => list.add(new Option(p.name === label[p.role] ? p.name : p.name + ' · ' + (label[p.role] || ''), p.id)));
+        list.value = chosen;
+        if (list.selectedIndex < 0) list.value = '';
+      };
+      // show the names remembered on this device, then fetch the current ones
+      fill(cachedPeople());
+      run('userList').then(l => { set('hyvs_rs-people', JSON.stringify(l)); fresh = true; fill(l); }).catch(() => { if (list.length === 1) list.options[0].text = 'Names not loaded, enter your PIN'; });
+      list.onchange = () => box.querySelector('#pinbox').focus();
+      box.querySelector('form').onsubmit = e => {
+        e.preventDefault();
+        const pin = box.querySelector('#pinbox').value.trim();
+        if (fresh && !list.value) { box.querySelector('#pinmsg').textContent = 'Select your name first.'; list.focus(); return; }
+        if (pin) { set('hyvs_rs-pick', list.value ? JSON.stringify({ id: list.value }) : ''); box.remove(); done(pin); }
+      };
       document.body.appendChild(box);
-      box.querySelector('#pinbox').focus();
+      (picked() ? box.querySelector('#pinbox') : list).focus();
     });
   }
   const savePeople = () => api('people').then(l => set('hyvs_rs-people', JSON.stringify(l))).catch(() => {});
@@ -2523,9 +2536,13 @@ window.appStore = async function () {
     /* reloading clears everything the last person could see */
     people: () => savePeople(),
     yearly: () => api('yearly'),
+    history: () => api('history'),
+    cancelOld: x => api('cancelold', x),
     find: date => api('find', { date }),
-    switchUser: () => {
+    userChoices: () => savePeople().then(cachedPeople),
+    switchUser: id => {
       if (busy) { status('Still saving. Try again in a moment.'); return; }
+      set('hyvs_rs-pick', id ? JSON.stringify({ id }) : '');
       set('hyvs_rs-token', ''); location.reload();
     }
   };
@@ -2680,7 +2697,15 @@ function totals(o){
 const menu=()=>cfg.menu.map(m=>({...m,cat:m.cat||catOf(m.code)}));
 const all=()=>Object.values(data.orders);
 const open=()=>all().filter(o=>!o.paidAt).sort((a,b)=>a.at-b.at);
-const paid=()=>all().filter(o=>o.paidAt).sort((a,b)=>b.paidAt-a.paidAt);
+/* bills older than a week stay in Google until a report screen needs them */
+let history={},histDay='',histBusy=false,histFailed=0;
+const orderById=id=>data.orders[id]||history[id];
+function loadHistory(){
+  if(histBusy)return;histBusy=true;
+  db.history().then(list=>{history=Object.fromEntries(list.map(o=>[o.id,o]));histDay=ymd(Date.now());histBusy=false;render()},
+    ()=>{histBusy=false;histFailed=Date.now();say('Older bills could not be loaded, so these figures cover the last 7 days. Check the connection and that the new Code.gs is deployed.');render()});
+}
+const paid=()=>Object.values({...history,...data.orders}).filter(o=>o.paidAt).sort((a,b)=>b.paidAt-a.paidAt);
 const sales=()=>paid().filter(o=>!o.cancelled);
 function usage(lines){
   const u={};
@@ -2688,7 +2713,7 @@ function usage(lines){
   return u;
 }
 /* stock entered by hand, less what paid bills have used */
-const onHand=x=>num(x.qty-sales().reduce((a,o)=>a+(o.used?.[x.id]||0),0));
+const onHand=x=>num(x.qty-all().filter(o=>o.paidAt&&!o.cancelled).reduce((a,o)=>a+(o.used?.[x.id]||0),0));
 /* portions still available, counting open orders; null when the dish is not linked */
 function left(m){
   const r=(m.recipe||[]).filter(r=>data.stock[r.id]&&r.qty>0);if(!r.length)return null;
@@ -2911,6 +2936,9 @@ function render(){
   if(tab==='pos'){drawPos();return}
   const a=document.activeElement;
   if($('#page').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&!/checkbox|file/.test(a.type))return;
+  if(db&&db.history&&serverRole()&&['bills','close','exp','dash'].includes(tab)&&histDay!==ymd(Date.now())&&Date.now()-histFailed>30000){
+    loadHistory();$('#page').innerHTML='<div class="panel"><p class="mut">Loading older bills…</p></div>';return;
+  }
   ({kitchen:drawKitchen,bills:drawBills,menu:drawMenu,stock:drawStock,close:drawClose,exp:drawExp,cust:drawCust,dash:drawDash,set:drawSet})[tab]();
 }
 function drawRequests(){
@@ -3087,7 +3115,7 @@ function saveFile(name,text){
 function exportFile(kind){
   const from=val('from')||ymd(Date.now()).slice(0,8)+'01',to=val('to')||ymd(Date.now());
   const list=paid().filter(o=>ymd(o.paidAt)>=from&&ymd(o.paidAt)<=to).reverse(),r=p=>(p/100).toFixed(2);
-  if(kind==='backup'){saveFile('hyvs_rs-backup-'+ymd(Date.now())+'.json',JSON.stringify({cfg,...data},null,1));return}
+  if(kind==='backup'){saveFile('hyvs_rs-backup-'+ymd(Date.now())+'.json',JSON.stringify({cfg,...data,orders:{...history,...data.orders}},null,1));return}
   if(kind==='csv'){saveFile(`sales-${from}-to-${to}.csv`,csv([['Bill','Date','Type','Table','Payment','Items','Subtotal','Discount','Taxable','CGST','SGST','Total','Status','Delivery address'],...list.map(o=>{const t=totals(o);return[o.no,ymd(o.paidAt),o.type||'Dine-in',o.table,o.pay,o.lines.map(l=>l.qty+' x '+l.name+(l.comp?' (complimentary'+(l.why?': '+l.why:'')+')':'')).join('; '),r(t.sub),r(t.disc),r(t.tax),r(t.half),r(t.half),r(t.total),o.cancelled?'Cancelled':'Paid',o.type==='Delivery'?o.address||'':'']})]));return}
   const days={};list.filter(o=>!o.cancelled).forEach(o=>{const t=totals(o),k=ymd(o.paidAt)+'|'+t.rate,d=days[k]||(days[k]={n:0,tax:0,half:0,total:0});d.n++;d.tax+=t.tax;d.half+=t.half;d.total+=t.total});
   saveFile(`gst-${from}-to-${to}.csv`,csv([['Date','SAC','GST %','Bills','Taxable value','CGST','SGST','Invoice total'],...Object.entries(days).map(([k,d])=>[k.split('|')[0],'996331',k.split('|')[1],d.n,r(d.tax),r(d.half),r(d.half),r(d.total)]),[],['Cancelled bills',list.filter(o=>o.cancelled).map(o=>o.no).join(' ')]]));
@@ -3114,8 +3142,8 @@ const actions={
   compok:(b,d)=>{const o=order(),l=o.lines[+d.i];if(l){l.comp=true;l.why=$('#why').value;keep(o)}$('#dlg').close();render()},
   savecust:()=>{const o=order();if(o.email&&!mailOk(o.email)){say('Check the email address.');return}
     if(!saveCustomer(o,0)){say('Enter a 10-digit mobile number first.');$('#phone').focus();return}say('Customer saved.');render()},
-  mailbill:(b,d)=>{const o=data.orders[d.id],m=$('#mailto').value.trim();if(!mailOk(m)){say('Enter a valid email address.');$('#mailto').focus();return}
-    o.email=m;put('orders',o);saveCustomer(o,0);
+  mailbill:(b,d)=>{const o=orderById(d.id),m=$('#mailto').value.trim();if(!mailOk(m)){say('Enter a valid email address.');$('#mailto').focus();return}
+    o.email=m;if(data.orders[o.id])put('orders',o);saveCustomer(o,0);
     location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' bill '+o.no)+'&body='+encodeURIComponent(billText(o))},
   servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render()},
   yearly:async b=>{if(!db){say('Yearly figures need the Google Sheet connection.');return}
@@ -3132,8 +3160,12 @@ const actions={
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},
   reject:(b,d)=>{drop('requests',d.id);render()},
-  cancel:(b,d)=>dialog(`<b>Cancel bill ${esc(data.orders[d.id].no)}</b><p class="mut">The bill stays on record, is left out of sales and returns its stock.</p><input id="reason" placeholder="Reason"><div class="row gap"><button class="pri" data-a="docancel" data-id="${d.id}">Cancel this bill</button><button data-a="closedlg">Keep it</button></div>`),
-  docancel:(b,d)=>{const reason=$('#reason').value.trim();if(!reason){$('#reason').placeholder='A reason is needed';return}const o=data.orders[d.id];o.cancelled={at:Date.now(),reason};put('orders',o);$('#dlg').close();render()},
+  cancel:(b,d)=>dialog(`<b>Cancel bill ${esc(orderById(d.id).no)}</b><p class="mut">The bill stays on record, is left out of sales and returns its stock.</p><input id="reason" placeholder="Reason"><div class="row gap"><button class="pri" data-a="docancel" data-id="${d.id}">Cancel this bill</button><button data-a="closedlg">Keep it</button></div>`),
+  docancel:(b,d)=>{const reason=$('#reason').value.trim();if(!reason){$('#reason').placeholder='A reason is needed';return}const o=data.orders[d.id];
+    if(o){o.cancelled={at:Date.now(),reason};put('orders',o);$('#dlg').close();render();return}
+    b.disabled=true;
+    db.cancelOld({id:d.id,month:ymd(history[d.id].paidAt).slice(0,7).replace('-',''),reason}).then(r=>{$('#dlg').close();if(r.error)say(r.error);else history[d.id]=r.order;render()},
+      ()=>{b.disabled=false;say('Could not cancel. Check the connection and try again.')})},
   iadd:()=>{const name=val('iname').trim(),q=+val('iqty');
     if(!name||val('iqty')===''||q<0){say('Enter the stock item name and quantity.');return}
     if(Object.values(data.stock).some(x=>x.name.toLowerCase()===name.toLowerCase())){say('Already in stock. Use Bought on its row.');return}
@@ -3154,7 +3186,11 @@ const actions={
   stop:(b,d)=>{put('customers',{...data.customers[d.id],offers:false});render()},
   csv:()=>exportFile('csv'),gst:()=>exportFile('gst'),backup:()=>exportFile('backup'),
   switch:()=>db.switchUser(),
-  user:()=>dialog(`<b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row"><button class="pri" data-a="switch">Switch user</button><button data-a="closedlg">Close</button></div>`),
+  user:async()=>{
+    const others=(await db.userChoices()).filter(p=>p.name!==db.who());
+    dialog(`<b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><label>Switch to<select id="switchto"><option value="">Select a name</option>${others.map(p=>`<option value="${esc(p.id)}">${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</option>`).join('')}</select></label><div class="row gap"><button class="pri" data-a="switchto">Switch user</button><button data-a="closedlg">Close</button></div>`);
+  },
+  switchto:()=>db.switchUser($('#switchto').value),
   ssave:async()=>{
     if(savingStaff){say('Still saving the last person.');return}
     const id=editStaff,old=staff.find(s=>s.id===id),x={id,name:val('sname').trim(),role:val('srole')||'cashier',phone:val('sphone'),pin:val('spin'),active:old?old.active:true};
@@ -3196,7 +3232,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
   else if(b.id==='hold'){fresh();render()}
   else if(b.id==='done')complete();
-  else if(d.view)showBill(data.orders[d.view]);
+  else if(d.view)showBill(orderById(d.view));
   else if(b.id==='sample'){sample=!sample;b.blur();render()}
   else if(d.edit&&isOwner()){editing=d.edit;b.blur();render();$('#mn').focus()}
   else if(b.id==='mcancel'){editing=null;b.blur();render()}

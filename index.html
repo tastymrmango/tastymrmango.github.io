@@ -158,7 +158,7 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
 <div class="paybtns"><button data-pay="Cash">Cash</button><button data-pay="UPI">UPI</button><button data-pay="Card">Card</button></div><select id="method" aria-label="Payment (F9)" tabindex="-1"><option>Cash</option><option>UPI</option><option>Card</option></select>
 <div id="upi" class="qr"></div>
-<div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="Phone no." aria-label="Phone number"><input id="email" type="email" maxlength="80" placeholder="Email" aria-label="Email"><label title="Agrees to get offers"><input type="checkbox" id="offers"> Offers</label><button data-a="savecust">Save</button></div><div id="repeat"></div>
+<label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
 <div class="acts"><button data-a="preview">Show bill / QR</button></div>
 <button id="done" class="pri">Settle bill (F12)</button><button id="hold">Save and start next order</button>
@@ -2914,6 +2914,19 @@ function printHtml(html){
   if(window.AndroidBridge){AndroidBridge.print(html);return}
   $('#print').innerHTML=html;window.print();
 }
+function custStatus(phone){
+  if(!phoneOk(phone))return 'Enter a 10-digit number to find a customer.';
+  const c=data.customers['c'+phone];if(!c)return 'New customer';
+  const n=pastVisits(phone);return n?'★ Returning customer · '+n+' past bill'+(n>1?'s':''):'Saved customer';
+}
+function custFill(phone){
+  const o=order(),c=data.customers['c'+phone]||{},same=o.phone===phone,name=c.name||(same||!o.phone?o.customer:'')||'',[first='',...rest]=name.trim().split(/\s+/);
+  const kept=c.name===[c.first,c.last].filter(Boolean).join(' ');
+  $('#cfirst').value=kept?c.first||'':first;$('#clast').value=kept?c.last||'':rest.join(' ');
+  $('#cmail').value=c.email||(same?o.email||'':'');$('#coffer').checked=!!(c.offers||(same&&o.offers));
+  $('#cstat').textContent=custStatus(phone);
+}
+document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
 function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal()}
 function showText(text,qr='',extra=''){
   dialog(`<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
@@ -3286,6 +3299,16 @@ const actions={
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},
   served:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render()},
   compok:(b,d)=>{const o=order(),l=o.lines[+d.i];if(l){l.comp=true;l.why=$('#why').value;keep(o)}$('#dlg').close();render()},
+  custlook:()=>{const phone=$('#phone').value.trim();
+    dialog(`<b>Customer</b><p id="cstat" class="mut" role="status"></p><div style="display:grid;gap:8px"><label>Phone<input id="cphone" inputmode="numeric" maxlength="10" value="${esc(phone)}"></label><label>First name<input id="cfirst" maxlength="40"></label><label>Last name<input id="clast" maxlength="40"></label><label>Email<input id="cmail" type="email" maxlength="80"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="coffer" style="width:auto"> Agrees to get offers</label><p id="cerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="custsave">Save and use</button><button data-a="closedlg">Cancel</button></div></div>`);
+    custFill(phone)},
+  custsave:()=>{const phone=$('#cphone').value.trim(),first=$('#cfirst').value.trim(),last=$('#clast').value.trim(),email=$('#cmail').value.trim();
+    if(!phoneOk(phone)){$('#cerr').textContent='Enter a 10-digit mobile number.';return}
+    if(email&&!mailOk(email)){$('#cerr').textContent='Check the email address.';return}
+    const o=order(),name=[first,last].filter(Boolean).join(' '),old=data.customers['c'+phone]||{},offers=$('#coffer').checked;
+    Object.assign(o,{phone,customer:name,email,offers});
+    put('customers',{...old,id:'c'+phone,phone,name,first,last,email,offers,visits:pastVisits(phone),at:Date.now()});
+    keep(o);$('#dlg').close();document.activeElement?.blur();$('#phone').value=phone;$('#customer').value=name;$('#email').value=email;say('Customer saved.');render()},
   savecust:()=>{const o=order();if(o.email&&!mailOk(o.email)){say('Check the email address.');return}
     if(!saveCustomer(o,0)){say('Enter a 10-digit mobile number first.');$('#phone').focus();return}say('Customer saved.');render()},
   mailbill:(b,d)=>{const o=orderById(d.id),m=$('#mailto').value.trim();if(!mailOk(m)){say('Enter a valid email address.');$('#mailto').focus();return}

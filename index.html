@@ -2909,10 +2909,13 @@ const canApprove=()=>!isWaiter()&&!isChef()&&serverRole()!=='cleaner';
 const dishName=c=>cfg.menu.find(m=>m.code===c)?.name||c;
 const clock=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const dueList=()=>Object.values(data.soldout).filter(s=>s.status==='out'&&s.remindAt&&s.remindAt<=Date.now());
-const remindPick=c=>`<label>Remind me <select id="rm_${soldId(c)}">${[['30','in 30 minutes'],['60','in 1 hour'],['120','in 2 hours'],['240','in 4 hours'],['tom','tomorrow 7 am'],['0','never']].map(([v,t])=>`<option value="${v}" ${v==='60'?'selected':''}>${t}</option>`).join('')}</select></label>`;
+/* the snooze time picked for a dish, kept while the screen refreshes */
+const picks={};
+document.addEventListener('change',e=>{if(e.target.id.startsWith('rm_'))picks[e.target.id]=e.target.value});
+const remindPick=c=>`<label>Remind me again <select id="rm_${soldId(c)}">${[['30','in 30 minutes'],['60','in 1 hour'],['120','in 2 hours'],['240','in 4 hours'],['tom','tomorrow 7 am']].map(([v,t])=>`<option value="${v}" ${v===(picks['rm_'+soldId(c)]||'60')?'selected':''}>${t}</option>`).join('')}</select></label>`;
 function remindAt(v){
   if(v==='tom'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(7,0,0,0);return d.getTime()}
-  return+v?Date.now()+v*6e4:0;
+  return Date.now()+(+v||60)*6e4;
 }
 function setOut(code,status,when){
   const old=soldRec(code),me=serverRole()?db.who():'Counter';
@@ -2923,14 +2926,14 @@ function drawAlerts(){
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
   if(!canApprove()){box.innerHTML='';return}
   const asked=Object.values(data.soldout).filter(s=>s.status==='asked');
-  box.innerHTML=asked.map(s=>`<div class="note"><b>${esc(s.askedBy||'A waiter')} says ${esc(dishName(s.code))} is out of stock</b><div class="row gap" style="flex-wrap:wrap;align-items:center">${remindPick(s.code)}<button class="pri" data-a="outok" data-code="${esc(s.code)}">Approve</button><button data-a="backin" data-code="${esc(s.code)}">Reject</button></div></div>`).join('')+
-    dueList().map(s=>`<div class="note"><b>⏰ Is ${esc(dishName(s.code))} available again?</b><div class="row gap" style="flex-wrap:wrap"><button class="pri" data-a="backin" data-code="${esc(s.code)}">Yes, back in stock</button><button data-a="snooze" data-code="${esc(s.code)}">No, remind me in 30 minutes</button></div></div>`).join('');
+  box.innerHTML=asked.map(s=>`<div class="note"><b>${esc(s.askedBy||'A waiter')} says ${esc(dishName(s.code))} is out of stock</b><div class="row gap" style="flex-wrap:wrap;align-items:center"><button class="pri" data-a="outok" data-code="${esc(s.code)}">Approve</button><button data-a="backin" data-code="${esc(s.code)}">Reject</button></div></div>`).join('')+
+    dueList().map(s=>`<div class="note"><b>⏰ Is ${esc(dishName(s.code))} available again?</b><div class="row gap" style="flex-wrap:wrap"><button class="pri" data-a="backin" data-code="${esc(s.code)}">Yes, back in stock</button>${remindPick(s.code)}<button data-a="snooze" data-code="${esc(s.code)}">Snooze</button></div></div>`).join('');
 }
 function availRows(){
   return menu().map(m=>{
     const s=soldRec(m.code),state=!s?'Available':s.status==='asked'?'Waiting for approval':'Out of stock'+(s.remindAt?' · reminder '+clock(s.remindAt):'');
     const acts=canApprove()?(s?.status==='out'?`<button data-a="backin" data-code="${esc(m.code)}">Back in stock</button>`
-      :`${remindPick(m.code)}<button data-a="outok" data-code="${esc(m.code)}">${s?'Approve':'Mark out of stock'}</button>${s?`<button data-a="backin" data-code="${esc(m.code)}">Reject</button>`:''}`)
+      :`<button data-a="outok" data-code="${esc(m.code)}">${s?'Approve':'Mark out of stock'}</button>${s?`<button data-a="backin" data-code="${esc(m.code)}">Reject</button>`:''}`)
       :s?'':`<button data-a="outask" data-code="${esc(m.code)}">Report out of stock</button>`;
     return`<div class="row"><span class="grow"><b>${esc(m.name)}</b><br><small class="${s?'neg':'mut'}">${esc(state)}</small></span>${acts}</div>`;
   }).join('');
@@ -3452,7 +3455,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.2';
+const APP_VERSION='5.3';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3496,9 +3499,9 @@ const actions={
   less:(b,d)=>{const o=order();let i=o.lines.length-1;while(i>=0&&o.lines[i].code!==d.code)i--;if(i>=0)setQty(o,i,o.lines[i].qty-1)},
   avail:()=>dialog(`<b>Food availability</b><div id="availlist">${availRows()}</div><button data-a="closedlg" class="gap">Close</button>`),
   outask:(b,d)=>{setOut(d.code,'asked');toast('Sent to the cashier for approval.');render()},
-  outok:(b,d)=>{const pick=b.parentElement.querySelector('#rm_'+soldId(d.code));setOut(d.code,'out',remindAt(pick?pick.value:'60'));toast(dishName(d.code)+' is marked out of stock.');render()},
+  outok:(b,d)=>{setOut(d.code,'out',remindAt('60'));toast(dishName(d.code)+' is out of stock. You will be reminded in 1 hour.');render()},
   backin:(b,d)=>{drop('soldout',soldId(d.code));render()},
-  snooze:(b,d)=>{setOut(d.code,'out',Date.now()+30*6e4);render()},
+  snooze:(b,d)=>{const at=remindAt($('#rm_'+soldId(d.code))?.value);setOut(d.code,'out',at);delete picks['rm_'+soldId(d.code)];document.activeElement?.blur();toast('Next reminder: '+clock(at)+'.');render()},
   cancelorder:()=>{const o=order(),sent=(o.kots||[]).length;
     if(!o.lines.length)return;
     if(sent&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}

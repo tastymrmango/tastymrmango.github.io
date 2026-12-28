@@ -74,7 +74,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 .tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--fg);padding-top:6px}.big{font-size:30px;font-weight:800;color:var(--acc)}
 .paybtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.paybtns button.on{background:var(--acc);color:var(--on);font-weight:700}#method{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-#done{font-size:17px;min-height:48px}.paidmark{margin-right:auto;align-self:center;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7ee;border-radius:10px;padding:5px 14px;font-weight:800;font-size:18px;letter-spacing:1px;transform:rotate(-4deg)}#jump{display:none}
+.tabs.wait,#pos.wait,#page.wait,#alerts.wait,#requests.wait{display:none!important}#done{font-size:17px;min-height:48px}.paidmark{margin-right:auto;align-self:center;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7ee;border-radius:10px;padding:5px 14px;font-weight:800;font-size:18px;letter-spacing:1px;transform:rotate(-4deg)}#jump{display:none}
 #search{padding:11px 14px}
 .shelf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 #cats{display:flex;flex-direction:column;gap:2px}#cats button{display:flex;justify-content:space-between;gap:6px;border:0;background:none;text-align:left;border-left:3px solid transparent;border-radius:0}#cats button.on{border-left-color:var(--acc);background:var(--soft);font-weight:700}
@@ -186,10 +186,10 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-a
 </head>
 <body>
 <div id="app">
-<nav><img id="logo" alt="" hidden><h1 id="hotel"></h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
+<nav><img id="logo" alt="" hidden><h1 id="hotel"></h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs wait"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
 <div class="body"><div id="status">Loading saved data…</div>
 <div id="alerts"></div>
-<section id="pos">
+<section id="pos" class="wait">
 <div id="requests"></div>
 <div class="pos">
 <div class="panel ticket" id="ticket">
@@ -3124,10 +3124,21 @@ function holdOrder(){
   fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
 }
 const tableOrder=t=>open().find(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
+/* a dine-in order always needs a table */
+const noTable=o=>isDine(o)&&!tableNames().includes(o.table);
+let afterTable=null;
+function askTable(then){
+  afterTable=then;
+  dialog(`<b>Which table?</b><div class="row gap" style="flex-wrap:wrap">${tableNames().map(t=>`<button data-a="picktable" data-t="${t}" ${tableOrder(t)?'disabled':''}>${t}</button>`).join('')}</div><p class="mut">Tables with an open order are greyed out. To add to one, tap Back and pick it above the order.</p><div class="row gap"><button data-a="picktake">It is a takeaway</button><button data-a="closedlg">Back</button></div>`);
+}
+function tablePicked(type,table){
+  const o=order(),then=afterTable;afterTable=null;o.type=type;o.table=table;keep(o);$('#dlg').close();then?.();render();
+}
 function add(code,anyway){
   const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp);
   if(isOut(code)||left(m)===0){toast(m.name+' is out of stock.');return}
   if(!anyway&&!inTime(m)&&!l){dialog(`<b>${esc(m.name)} is not served now</b><p class="mut">${esc(whenText(m))}</p><div class="row gap"><button class="pri" data-a="addanyway" data-code="${esc(code)}">Add anyway</button><button data-a="closedlg">Do not add</button></div>`);return}
+  if(noTable(o)){askTable(()=>add(code,true));return}
   l?l.qty++:o.lines.push({code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:1});keep(o);render();
 }
 const xShow=on=>{$('#xbox').hidden=!on;if(on)$('#xname').focus()};
@@ -3140,6 +3151,7 @@ function addOther(){
   const o=order(),price=Math.round((+$('#xprice').value||0)*100)/100,name=$('#xname').value.trim()||(dish?'':'Extra charge'),veg=true;
   if(!name){say('Type the dish name.');$('#xname').focus();return}
   if(!(price>0&&price<=100000)){say('Enter the amount.');$('#xprice').focus();return}
+  if(noTable(o)){askTable(addOther);return}
   const same=o.lines.find(l=>l.code.startsWith('MISC-')&&l.name===name&&l.price===price&&l.veg===veg&&!l.nokot===dish&&!l.comp);
   same?same.qty+=qty:o.lines.push({code:uid('MISC-'),name,price,veg,cat:'Other',qty,...(dish?{}:{nokot:true})});
   $('#xname').value=$('#xprice').value='';$('#xqty').textContent='1';$('#xtot').textContent=money(0);$('#xkot').checked=true;xShow(false);keep(o);say(name+' added.');render();
@@ -3233,6 +3245,7 @@ function showBill(o){
 }
 function askPaid(){
   const o=order();if(isWaiter()||paying||!ready||!o.lines.length)return;
+  if(noTable(o)){askTable(askPaid);return}
   const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card',...(db?.online?.()||now==='Online'?['Online']:[])];
   dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option ${w===now?'selected':''}>${w}</option>`).join('')}</select></label><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
   paidQr();
@@ -3358,6 +3371,9 @@ const setv=(s,v)=>{const e=$(s);if(e!==document.activeElement)e.value=v};
 function render(){
   showName();
   drawUser();
+  const unknown=!!window.appStore&&!serverRole()&&!(ready&&!db);
+  ['.tabs','#pos','#page','#alerts','#requests'].forEach(x=>$(x)?.classList.toggle('wait',unknown));
+  if(unknown)return;
 
   if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
@@ -3719,7 +3735,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.1';
+const APP_VERSION='7.3';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -3791,7 +3807,9 @@ const actions={
   xadd:()=>addOther(),
   print:()=>printHtml(($('#billlogo')?.outerHTML||'')+'<pre>'+esc($('#dlg pre').textContent)+'</pre>'+($('#dlg .qr svg')?.outerHTML||'')),
   copy:b=>copyText($('#dlg pre').textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy'),
-  kot:()=>{sendKitchen(order(),true);render()},
+  kot:function send(){const o=order();if(o.lines.length&&noTable(o)){askTable(send);return}sendKitchen(o,true);render()},
+  picktable:(b,d)=>tablePicked('Dine-in',d.t),
+  picktake:()=>tablePicked('Takeaway',''),
   settle:()=>askPaid(),
   paidno:()=>showBill(order()),
   paidyes:(b,d)=>{
@@ -3800,7 +3818,7 @@ const actions={
     if(totals(o).total!==+d.t){askPaid();return} // the bill changed while the question was open
     $('#method').value=$('#paidby').value;syncPay();$('#dlg').close();complete(+d.t);
   },
-  preview:()=>order().lines.length?showBill(order()):say('Add dishes first.'),
+  preview:function bill(){const o=order();if(!o.lines.length){say('Add dishes first.');return}if(noTable(o)){askTable(bill);return}showBill(o)},
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
   domerge:(b,d)=>doMerge(d.id),
   moveto:(b,d)=>{const o=order();o.table=d.t;o.type='Dine-in';keep(o);$('#dlg').close();render()},
@@ -3977,7 +3995,16 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const x=e.target,o=order(),d=x.dataset;
   if(d.f){if(['cdate','emonth'].includes(x.id)){x.blur();render()}}
-  else if(x.name==='type'){o.type=x.value;keep(o);render()}
+  else if(x.name==='type'){o.type=x.value;keep(o);render();if(o.lines.length&&noTable(o))askTable(null)}
+  else if(x.id==='table'&&isDine(o)){
+    const v=x.value.trim().toUpperCase(),t=/^\d+$/.test(v)?'T'+ +v:v,other=tableOrder(t);
+    x.blur();
+    if(!t&&!o.lines.length){o.table='';keep(o)}
+    else if(!tableNames().includes(t))say('Pick a table from T1 to T'+tableNames().length+'.');
+    else if(other&&other!==o)say(t+' already has an open order.');
+    else{o.table=t;keep(o)}
+    x.value=o.table||'';render();
+  }
   else if(['table','customer','phone','email','note','address'].includes(x.id)){o[x.id]=x.value.trim();keep(o);render()}
   else if(x.id==='pack'){o.noPack=!x.checked;keep(o);render()}
   else if(x.id==='offers'){o.offers=x.checked;keep(o)}

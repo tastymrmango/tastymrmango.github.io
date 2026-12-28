@@ -176,7 +176,8 @@ nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;heigh
 #slotbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#slotbar button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}#avail{margin-left:auto}
 #alerts .note{margin-bottom:8px}#alerts select,#availlist select{width:auto}#availlist{max-height:55vh;overflow:auto;min-width:min(520px,80vw)}#availlist .row{padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
 button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-align:center}.mt td:first-child{text-align:left}.mt input[type=checkbox]{width:22px;height:22px}.voided{border:3px solid var(--non)}
-@media(max-width:600px){#items .tile .tacts{flex-wrap:wrap}#items .tile .tacts .oos{flex:1 0 100%}}
+#items .tile .tacts .oos.ico{flex:0 0 36px;width:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;margin-right:auto}
+@media(max-width:600px){#items .tile .tacts{flex-wrap:wrap}#items .tile .tacts .oos:not(.ico){flex:1 0 100%}}
 </style>
 </head>
 <body>
@@ -2896,6 +2897,11 @@ const slotOn=s=>s.from<=s.to?hm()>=s.from&&hm()<s.to:hm()>=s.from||hm()<s.to;
 const time12=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')};
 const slotsOf=m=>slots().filter(s=>(m.slots||[]).includes(s.id));
 const inTime=m=>!slotsOf(m).length||slotsOf(m).some(slotOn);
+const USUAL={tiffin:['breakfast'],rice:['lunch'],'main course':['lunch'],breads:['dinner'],starter:['dinner']};
+function mealHint(m){
+  const tagged=slotsOf(m),list=tagged.length?tagged:slots().filter(t=>(USUAL[String(m.cat).trim().toLowerCase()]||[]).includes(t.name.trim().toLowerCase()));
+  return !list.length||list.some(slotOn)?'':list.map(t=>t.name).join(' · ');
+}
 const whenText=m=>slotsOf(m).map(s=>s.name+' '+time12(s.from)+'–'+time12(s.to)).join(', ');
 let slotView='now';
 function inView(m){
@@ -2920,8 +2926,9 @@ const picks={};
 function outButton(m){
   const s=soldRec(m.code),code=esc(m.code),name=esc(m.name);
   const button=(a,text)=>`<button class="oos" data-a="${a}" data-code="${code}" aria-label="${text}: ${name}">${text}</button>`;
-  if(canApprove())return s?.status==='out'?button('backin','Back in stock'):button('outok','Mark out of stock');
-  return s?`<button class="oos" disabled>${s.status==='out'?'Out of stock':'Waiting'}</button>`:button('outask','Mark out of stock');
+  const icon=a=>`<button class="oos ico" data-a="${a}" data-code="${code}" aria-label="Mark out of stock: ${name}" title="Mark out of stock"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>`;
+  if(canApprove())return s?.status==='out'?button('backin','Back in stock'):icon('outok');
+  return s?`<button class="oos" disabled>${s.status==='out'?'Out of stock':'Waiting'}</button>`:icon('outask');
 }
 document.addEventListener('change',e=>{if(e.target.id.startsWith('rm_'))picks[e.target.id]=e.target.value});
 const remindPick=c=>`<label>Remind me again <select id="rm_${soldId(c)}">${[['30','in 30 minutes'],['60','in 1 hour'],['120','in 2 hours'],['240','in 4 hours'],['tom','tomorrow 7 am']].map(([v,t])=>`<option value="${v}" ${v===(picks['rm_'+soldId(c)]||'60')?'selected':''}>${t}</option>`).join('')}</select></label>`;
@@ -3279,7 +3286,7 @@ function drawPos(){
   const q=search.toLowerCase();
   $('#items').innerHTML=(q?m:shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>{
     const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
-    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${inTime(x)?'':`<small class="meal" title="${esc(whenText(x))}">${esc(slotsOf(x).map(t=>t.name).join(' · '))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
+    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${mealHint(x)?`<small class="meal">${esc(mealHint(x))}</small>`:''}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
   if(slotView==='out'&&!q&&!shown.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
@@ -3478,7 +3485,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.8';
+const APP_VERSION='5.9';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){

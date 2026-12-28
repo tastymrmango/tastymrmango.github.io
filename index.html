@@ -205,8 +205,8 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-a
 <div id="upi" class="qr"></div>
 <label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
-<div class="acts"><button data-a="preview">Show bill / QR</button></div>
-<button id="done" class="pri">Settle bill (F12)</button><button id="hold">Save and start next order</button><button id="cxl" data-a="cancelorder" hidden>Cancel order</button>
+<div class="acts"><button data-a="preview" class="pri">Show bill</button></div>
+<button id="hold">Save and start next order</button><button id="cxl" data-a="cancelorder" hidden>Cancel order</button>
 </div>
 <div class="menu">
 <input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div id="slotbar"></div><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
@@ -3145,8 +3145,8 @@ function custFill(phone){
 }
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
 function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
-function showText(text,qr='',extra='',logo=''){
-  dialog(`<div class="topclose row" style="justify-content:flex-end;flex-wrap:wrap"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}`);
+function showText(text,qr='',extra='',logo='',foot=''){
+  dialog(`<div class="topclose row" style="justify-content:flex-end;flex-wrap:wrap"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}${foot}`);
   $('#dlg pre').textContent=text;
 }
 // the owner's bill code, or else made from the restaurant name: "Tasty Mango" gives TM
@@ -3167,7 +3167,8 @@ document.addEventListener('input',e=>{if(e.target.id==='mailto')showOwner()});
 function showBill(o){
   /* no payment QR on a paid bill, so nobody pays twice */
   const qr=!o.paidAt&&cfg.upi?qrSvg(upiLink(totals(o).total,where(o))):'';
-  showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo);
+  const settle=!o.paidAt&&ready&&!isWaiter()&&o.id===order().id?'<button id="done" class="pri" data-a="settle" style="width:100%;margin-top:10px">Settle bill (F12)</button>':'';
+  showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,settle);
 }
 async function complete(received){
   if(isWaiter())return;
@@ -3177,10 +3178,10 @@ async function complete(received){
   if(g!==''&&paise(g)<t.total){$('#bal').value='Short by '+money(t.total-paise(g));$('#given').focus();return}
   if(o.type==='Delivery'&&!(o.address||'').trim()){say('Enter the delivery address first.');alertDialog('Enter the delivery address before settling this bill.');return}
   if(method==='UPI'&&received!==t.total){upiDialog(o,t);return}
-  let n;paying=true;const done=progress('Settling bill…');$('#done').disabled=true;
+  let n;paying=true;const done=progress('Settling bill…');
   try{n=db?.billNo?await db.billNo(o.id):1+Math.max(0,...all().map(x=>x.no?+x.no.split('-').pop():0))}
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
-  finally{paying=false;done();$('#done').disabled=false}
+  finally{paying=false;done()}
   sendKitchen(o,false);
   o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=method;o.paidAt=Date.now();o.rate=cfg.rate;o.given=g===''?t.total/100:+g;o.used=usage(o.lines);
   keep(o);
@@ -3278,7 +3279,7 @@ const setv=(s,v)=>{const e=$(s);if(e!==document.activeElement)e.value=v};
 function render(){
   showName();
   drawUser();
-  $('#done').hidden=isWaiter();
+
   if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
   document.querySelectorAll('[data-tab]').forEach(b=>{b.hidden=hiddenTab(b.dataset.tab);b.classList.toggle('on',b.dataset.tab===tab)});
@@ -3324,7 +3325,7 @@ function drawTotals(){
   $('#tot').innerHTML=[['Subtotal',t.sub],['Discount',-t.disc],[`CGST ${t.rate/2}%`,t.half],[`SGST ${t.rate/2}%`,t.half]].map(([a,b])=>`<div class="tot"><span>${a}</span><span>${money(b)}</span></div>`).join('');
   $('#grand').textContent=money(t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((paise(g)-t.total)/100).toFixed(2);
-  $('#done').disabled=!ready||!o.lines.length;
+
   const n=o.lines.reduce((a,l)=>a+l.qty,0),j=$('#jump');j.disabled=!n;j.textContent=`View bill (${n} ${n===1?'item':'items'}, ${money(t.total)})`;
   const k=unsent(o).length;$('[data-a=kot]').classList.toggle('pri',!!k);$('[data-a=kot]').disabled=!k||!ready;
   kitchenStatus(o,k);
@@ -3511,7 +3512,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='6.1';
+const APP_VERSION='6.2';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3561,11 +3562,12 @@ const actions={
   cancelorder:()=>{const o=order(),sent=(o.kots||[]).length;
     if(!o.lines.length)return;
     if(sent&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}
-    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p>${sent?'<input id="vreason" maxlength="120" placeholder="Reason" aria-label="Reason">':''}<div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
-  docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,reason=($('#vreason')?.value||'').trim();
-    if(sent&&!reason){$('#vreason').placeholder='A reason is needed';$('#vreason').focus();return}
+    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p><div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
+  docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,why=$('#vwhy').value,note=$('#vreason').value.trim(),reason=why==='Other'?'Other: '+note:why;
+    if(!why){$('#verr').textContent='Select a reason.';return}
+    if(why==='Other'&&note.length<3){$('#verr').textContent='Write a comment for Other.';$('#vreason').focus();return}
     $('#dlg').close();document.activeElement?.blur();
-    if(o.id){if(sent){o.void={at:Date.now(),reason,by:serverRole()?db.who():'Counter'};put('orders',o)}else drop('orders',o.id)}
+    if(o.id){o.void={at:Date.now(),reason,by:serverRole()?db.who():'Counter'};put('orders',o)}
     fresh();render();toast('Order cancelled.')},
   voidseen:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>({...k,done:true}));put('orders',o);render()},
   upipaid:(b,d)=>{$('#dlg').close();complete(+d.t)},
@@ -3577,6 +3579,7 @@ const actions={
   print:()=>printHtml(($('#billlogo')?.outerHTML||'')+'<pre>'+esc($('#dlg pre').textContent)+'</pre>'+($('#dlg .qr svg')?.outerHTML||'')),
   copy:b=>copyText($('#dlg pre').textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy'),
   kot:()=>{sendKitchen(order(),true);render()},
+  settle:()=>{$('#dlg').close();complete()},
   preview:()=>order().lines.length?showBill(order()):say('Add dishes first.'),
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
   domerge:(b,d)=>doMerge(d.id),
@@ -3702,7 +3705,6 @@ document.addEventListener('click',e=>{
   else if(d.open){fresh();cur=d.open;tab='pos';render()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
   else if(b.id==='hold')holdOrder();
-  else if(b.id==='done')complete();
   else if(d.view)showBill(orderById(d.view));
   else if(b.id==='sample'){sample=!sample;b.blur();render()}
   else if(d.edit&&isOwner()){editing=d.edit;b.blur();render();$('#mn').focus()}
@@ -3720,6 +3722,7 @@ document.addEventListener('click',e=>{
     cfg.menu=editing?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];editing=null;b.blur();saveCfg();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='phone')paintPhone()});
+document.addEventListener('change',e=>{if(e.target.id==='vwhy'){$('#vother').hidden=e.target.value!=='Other';$('#verr').textContent=''}});
 document.addEventListener('change',e=>{
   const x=e.target;if(x.dataset.free===undefined)return;
   const o=order(),i=+x.dataset.free,l=o.lines[i];x.blur();
@@ -3880,7 +3883,7 @@ Customer phone|வாடிக்கையாளர் தொலைபேசி|
 Look up|தேடு|खोजें
 Amount given (F8)|கொடுத்த தொகை (F8)|दी गई राशि (F8)
 Balance|மீதி|बाकी
-Show bill / QR|பில் / QR காட்டு|बिल / QR दिखाएँ
+Show bill|பில் காட்டு|बिल दिखाएँ
 Settle bill (F12)|பில் முடி (F12)|बिल चुकता करें (F12)
 Save and start next order|சேமித்து அடுத்த ஆர்டர்|सहेजें और अगला ऑर्डर
 Print|அச்சிடு|प्रिंट

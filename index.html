@@ -30,10 +30,11 @@ function progress(label) {
     else { busyBox.hidden = true; document.body.appendChild(busyBox); }
   }, Math.max(0, 600 - (Date.now() - from)));
 }
+const get_ = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 async function run(fn, ...args) {
   const act = fn === 'api' ? args[1] : fn;
   // background refreshes stay silent; the very first load does not
-  const quiet = ['people', 'brand', 'userList', 'photos'].includes(act) || (act === 'state' && !String(args[2]).includes('"ver":""'));
+  const quiet = ['people', 'brand', 'userList', 'photos'].includes(act) || (act === 'state' && (!String(args[2]).includes('"ver":""') || !!get_('hyvs_rs-cache'))) || act === 'doc';
   const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
   try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
@@ -74,7 +75,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 .tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--fg);padding-top:6px}.big{font-size:30px;font-weight:800;color:var(--acc)}
 .paybtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.paybtns button.on{background:var(--acc);color:var(--on);font-weight:700}#method{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.tabs.wait,#pos.wait,#page.wait,#alerts.wait,#requests.wait{display:none!important}#done{font-size:17px;min-height:48px}.paidmark{margin-right:auto;align-self:center;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7ee;border-radius:10px;padding:5px 14px;font-weight:800;font-size:18px;letter-spacing:1px;transform:rotate(-4deg)}#jump{display:none}
+#sync{position:fixed;left:10px;bottom:10px;z-index:50;background:#1f2328;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px}.tabs.wait,#pos.wait,#page.wait,#alerts.wait,#requests.wait{display:none!important}#done{font-size:17px;min-height:48px}.paidmark{margin-right:auto;align-self:center;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7ee;border-radius:10px;padding:5px 14px;font-weight:800;font-size:18px;letter-spacing:1px;transform:rotate(-4deg)}#jump{display:none}
 #search{padding:11px 14px}
 .shelf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 #cats{display:flex;flex-direction:column;gap:2px}#cats button{display:flex;justify-content:space-between;gap:6px;border:0;background:none;text-align:left;border-left:3px solid transparent;border-radius:0}#cats button.on{border-left-color:var(--acc);background:var(--soft);font-weight:700}
@@ -171,7 +172,7 @@ nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;heigh
 .topclose{position:sticky;top:-8px;z-index:2;text-align:right;background:var(--card);padding:4px 0}label.btn,dialog label.btn{display:inline-flex;align-items:center;cursor:pointer;margin:0;min-height:40px;padding:6px 13px;border:1px solid var(--line);border-radius:12px;font-weight:600}#why2{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--card);color:inherit}
 .prio{display:inline-block;background:var(--non);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-left:6px}.kbar{align-items:center;flex-wrap:wrap;margin-bottom:10px}.kbar select{width:auto}
 .offer{display:inline-block;background:var(--acc);color:var(--on);border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800}.parts{display:block;font-size:12px}#items .tile.combo{border:2px solid var(--acc);border-left-width:5px}
-.comboqty{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;max-height:300px;overflow:auto}.comboqty label{display:flex;align-items:center;gap:8px;justify-content:space-between}.comboqty input{width:64px}
+.cresults{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px}.cresults button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px}.cline{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.cline button{min-width:40px}.cline .amt{min-width:64px;text-align:right}.ctotal{border:0;font-size:19px;font-weight:700;color:var(--acc)}#combosaving{align-self:center;font-weight:600}
 #foot{text-align:center;font-size:12px;color:var(--mut);padding:14px 0 6px}.signver{font-size:12px;margin:10px 0 0}
 #items .tile{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--veg);border-radius:12px;padding:8px}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}#items .tile.off .pic,#items .tile.off .nm,#items .tile.off>b{opacity:.5}
 .tacts{flex:1 0 100%;display:flex;gap:8px;justify-content:flex-end;align-items:center}.tacts button{min-height:36px;padding:4px 14px}.tacts b{min-width:22px;text-align:center}.when{display:block;font-size:12px;color:var(--mut)}.meal{display:table;margin-top:3px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--acc);border:1px solid var(--acc);font-size:11px;font-weight:700}
@@ -2625,15 +2626,20 @@ window.appStore = async function () {
     const t = setTimeout(wake, ms);
     document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
   });
+  /* last data seen, kept on this device so the screen opens at once */
+  let stale = false;
+  const readCache = () => { try { const c = JSON.parse(get('hyvs_rs-cache') || 'null'); return c && c.token === token ? c.state : null; } catch (e) { return null; } };
+  const writeCache = state => { try { localStorage.removeItem('hyvs_rs-cache'); localStorage.setItem('hyvs_rs-cache', JSON.stringify({ token, state })); } catch (e) { /* storage full or blocked: just no quick start */ } };
+  const show = state => { role = state.role; who = state.name; myId = state.id || ''; online = !!state.online; listeners.forEach(f => f(state)); };
   async function poll() {
     for (;;) {
       let wait = 7000;
       if (!document.hidden) try {
         const before = writes, state = await api('state', { ver });
         /* skip an answer that may be older than our own latest change */
-        if (!state.same && before === writes) { ver = state.ver; role = state.role; who = state.name; myId = state.id || ''; online = !!state.online;
+        if (!state.same && before === writes) { ver = state.ver; stale = false; writeCache(state);
           if (state.pv && state.pv !== pv) api('photos').then(p => { pv = state.pv; set('hyvs_rs-photos', JSON.stringify(p)); dispatchEvent(new Event('photos')); }).catch(() => { ver = ''; });
-          listeners.forEach(f => f(state)); }
+          show(state); }
       } catch (e) { wait = e.status === 401 ? 2000 : 7000; }
       await nap(wait);
     }
@@ -2655,7 +2661,7 @@ window.appStore = async function () {
   const snap = (id, v) => ({ id, exists: !!v, data: () => structuredClone(v) });
   if (!token) await signIn();
   else savePeople();
-  setTimeout(poll);
+  setTimeout(() => { const c = readCache(); if (c) { stale = true; show(c); } poll(); });
   return {
     doc: path => ({
       set: v => write(path, v),
@@ -2667,6 +2673,7 @@ window.appStore = async function () {
     claim: async id => (await api('claim', { id })).ok,
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
     role: () => role,
+    stale: () => stale,
     who: () => who,
     myId: () => myId,
     online: () => online,
@@ -2688,7 +2695,7 @@ window.appStore = async function () {
     switchUser: id => {
       if (busy) { status('Still saving. Try again in a moment.'); return; }
       set('hyvs_rs-pick', id ? JSON.stringify({ id }) : '');
-      set('hyvs_rs-token', ''); location.reload();
+      set('hyvs_rs-token', ''); set('hyvs_rs-cache', ''); location.reload();
     }
   };
 };
@@ -2902,13 +2909,48 @@ function drawUser(){
 /* ---------- storage ---------- */
 const queue={};
 function localSave(){try{localStorage.setItem('hyvs_rs',JSON.stringify({cfg,...data}))}catch(e){say('This device is out of storage. Download a backup from Reports.')}}
+/* changes not yet in the Sheet are also written on this device, so a refresh or closed tab does not lose them */
+const outKey=()=>'hyvs_rs-outbox-'+(db?.myId?.()||db?.who?.()||'');
+const outRead=()=>{try{return JSON.parse(localStorage.getItem(outKey())||'{}')}catch(e){return{}}};
+function outWrite(path,value,done){
+  if(!db?.role)return;
+  try{const all=outRead();if(done)delete all[path];else all[path]={v:value,at:Date.now()};localStorage.setItem(outKey(),JSON.stringify(all))}catch(e){}
+}
+let syncSince=0;
+function paintSync(){
+  const n=Object.values(queue).filter(q=>q.busy).length,old=db?.stale?.();
+  let el=$('#sync');
+  if(!el){el=document.createElement('div');el.id='sync';el.setAttribute('role','status');document.body.appendChild(el)}
+  if(!n)syncSince=0;else if(!syncSince)syncSince=Date.now();
+  el.textContent=n?(Date.now()-syncSince>8000?`Saved on this device. Waiting to send ${n}…`:'⟳ Syncing…'):old?'⟳ Updating…':'';
+  el.hidden=!el.textContent;
+}
+setInterval(paintSync,1000);
+function outSend(entries){
+  entries.forEach(([path,x])=>{
+    const [col,id]=path.split('/');
+    if(col==='config'){if(x.v)cfg=x.v}else if(data[col]){if(x.v)data[col][id]=x.v;else delete data[col][id]}
+    push(path,x.v);
+  });
+  render();
+}
+let held=[];
+function outReplay(){
+  const list=Object.entries(outRead()),recent=x=>Date.now()-x[1].at<6e5;
+  outSend(list.filter(recent));
+  held=list.filter(x=>!recent(x));
+  if(held.length)dialog(`<b>${held.length} change${held.length>1?'s were':' was'} never sent to Google</b><p class="mut">Saved on this device on ${new Date(Math.min(...held.map(x=>x[1].at))).toLocaleString('en-IN')}. Sending old changes can replace newer ones made on another device.</p><div class="row gap"><button class="pri" data-a="outsend">Send them</button><button data-a="outdrop">Throw them away</button></div>`);
+}
+const stillOld=()=>{if(!db?.stale?.())return false;toast('Still updating. Try again in a moment.');return true};
 function push(path,value){
   if(!db){localSave();return}
   const q=queue[path]||(queue[path]={busy:false,next:undefined});
   q.next=value===null?null:JSON.parse(JSON.stringify(value));
-  if(q.busy)return;q.busy=true;
+  outWrite(path,q.next);
+  if(q.busy){paintSync();return}q.busy=true;
   (async()=>{while(q.next!==undefined){const v=q.next;q.next=undefined;
-    try{v===null?await db.doc(path).delete():await db.doc(path).set(v)}catch(e){say('Could not save the last change. Check the connection and try again.')}}q.busy=false})();
+    try{v===null?await db.doc(path).delete():await db.doc(path).set(v)}catch(e){say('Could not save the last change. Check the connection and try again.')}}q.busy=false;outWrite(path,null,true);paintSync()})();
+  paintSync();
 }
 const put=(col,doc)=>{data[col][doc.id]=doc;push(col+'/'+doc.id,doc)};
 const drop=(col,id)=>{delete data[col][id];push(col+'/'+id,null)};
@@ -2936,6 +2978,7 @@ async function start(){
       /* the server checks prices against this copy of the menu */
       if(!hasCfg&&db.role&&isOwner())saveCfg();
       migrate();
+      if(db.role)setTimeout(outReplay);
     }
     render();
   };
@@ -3244,7 +3287,7 @@ function showBill(o){
   showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,'',lead);
 }
 function askPaid(){
-  const o=order();if(isWaiter()||paying||!ready||!o.lines.length)return;
+  const o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
   if(noTable(o)){askTable(askPaid);return}
   const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card',...(db?.online?.()||now==='Online'?['Online']:[])];
   dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option ${w===now?'selected':''}>${w}</option>`).join('')}</select></label><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
@@ -3374,6 +3417,7 @@ function render(){
   const unknown=!!window.appStore&&!serverRole()&&!(ready&&!db);
   ['.tabs','#pos','#page','#alerts','#requests'].forEach(x=>$(x)?.classList.toggle('wait',unknown));
   if(unknown)return;
+  ['#page','#alerts','#requests'].forEach(x=>$(x).inert=!!db?.stale?.());paintSync();
 
   if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
@@ -3521,24 +3565,45 @@ function comboLabel(x){
   const save=Math.round((listPrice(x.combo)-x.price)*100)/100;
   return`<span class="offer">OFFER${save>0?' · Save ₹'+save:''}</span><br>${esc(x.title||x.name)}<small class="mut parts">${esc(comboParts(x))}</small>`;
 }
-function comboTotal(){
-  const parts=Object.entries(comboForm.qty).filter(x=>x[1]>0).map(([code,qty])=>({code,qty})),full=listPrice(parts),price=+comboForm.price||0;
-  return full?`Bought separately: ₹${full}`+(price>0&&price<full?` · the customer saves ₹${Math.round((full-price)*100)/100}`:''):'Choose the dishes below.';
+let comboFind='';
+const comboChosen=()=>cfg.menu.filter(x=>!x.combo&&comboForm.qty[x.code]>0);
+function comboSaving(){
+  const full=listPrice(comboChosen().map(x=>({code:x.code,qty:comboForm.qty[x.code]}))),price=+comboForm.price||0;
+  if(!full||!(price>0))return'';
+  return price<full?`The customer saves ₹${Math.round((full-price)*100)/100} (${Math.round((full-price)/full*100)}% off)`:price>full?'This is more than buying the dishes separately.':'Same as buying separately, so there is no saving.';
+}
+function comboResults(){
+  const q=comboFind.trim().toLowerCase();
+  const l=cfg.menu.filter(x=>!x.combo&&(x.name+' '+x.code+' '+(x.cat||catOf(x.code))).toLowerCase().includes(q));
+  return l.map(x=>`<button type="button" data-a="comboadd" data-code="${esc(x.code)}"><span><span class="fss ${x.veg?'':'n'}"></span> ${esc(x.name)}</span><b>₹${x.price} · + Add</b></button>`).join('')||'<p class="mut">No dish matches.</p>';
+}
+function comboPicked(){
+  const l=comboChosen(),full=listPrice(l.map(x=>({code:x.code,qty:comboForm.qty[x.code]})));
+  if(!l.length)return'<p class="mut">No dishes chosen yet.</p>';
+  return l.map(x=>{const n=comboForm.qty[x.code];return`<div class="cline"><span class="grow">${esc(x.name)} <small class="mut">₹${x.price} each</small></span><button type="button" data-a="comboless" data-code="${esc(x.code)}" aria-label="One less ${esc(x.name)}">−</button><b>${n}</b><button type="button" data-a="combomore" data-code="${esc(x.code)}" aria-label="One more ${esc(x.name)}">+</button><b class="amt">₹${Math.round(x.price*n*100)/100}</b></div>`}).join('')+
+    `<div class="cline ctotal"><span class="grow">Total price if bought separately</span><b id="combofull">₹${full}</b></div>`;
+}
+function comboStep(code,by){
+  comboForm.qty[code]=Math.min(9,Math.max(0,(comboForm.qty[code]||0)+by));
+  $('#combopicked').innerHTML=comboPicked();$('#combosaving').textContent=comboSaving();$('#comboerr').textContent='';
 }
 function comboPanel(m){
   return`<div class="panel gap"><details id="combos" ${comboOpen?'open':''}><summary><b>Combo offers</b></summary>
   <p class="mut">${comboForm.code?'Editing a combo.':'Make a new combo.'} It appears first on the New order screen.</p>
-  <div class="row gap" style="flex-wrap:wrap"><input id="combotitle" maxlength="40" placeholder="Combo name, e.g. Tiffin combo" aria-label="Combo name" value="${esc(comboForm.title)}"><input id="comboprice" type="number" min="1" placeholder="Combo price ₹" aria-label="Combo price" value="${esc(comboForm.price)}" style="width:150px"></div>
-  <p id="combototal" class="mut">${comboTotal()}</p>
-  <div class="comboqty">${m.filter(x=>!x.combo).map(x=>`<label>${esc(x.name)} <small class="mut">₹${x.price}</small><input type="number" min="0" max="9" data-combo="${esc(x.code)}" value="${comboForm.qty[x.code]||''}" placeholder="0"></label>`).join('')}</div>
+  <input id="combotitle" maxlength="40" placeholder="Combo name, e.g. Tiffin combo" aria-label="Combo name" value="${esc(comboForm.title)}" style="width:100%">
+  <p><b>1. Find and add dishes</b></p>
+  <input id="combofind" type="search" placeholder="Search dish, code or category" aria-label="Search dishes for the combo" value="${esc(comboFind)}" style="width:100%">
+  <div id="comboresults" class="cresults">${comboResults()}</div>
+  <p><b>2. Chosen dishes</b></p><div id="combopicked">${comboPicked()}</div>
+  <p><b>3. Set the offer price</b></p><div class="row gap" style="flex-wrap:wrap"><input id="comboprice" type="number" min="1" placeholder="Offer price ₹" aria-label="Combo price" value="${esc(comboForm.price)}" style="width:170px"><span id="combosaving" role="status">${comboSaving()}</span></div>
   <p id="comboerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="combosave">Save combo</button>${comboForm.code?'<button data-a="comboclear">Stop editing</button>':''}</div></details></div>`;
 }
 document.addEventListener('toggle',e=>{if(e.target.id==='combos')comboOpen=e.target.open},true);
 document.addEventListener('input',e=>{
   const x=e.target;
   if(x.id==='combotitle')comboForm.title=x.value;else if(x.id==='comboprice')comboForm.price=x.value;
-  else if(x.dataset.combo)comboForm.qty[x.dataset.combo]=Math.min(9,Math.max(0,Math.floor(+x.value)||0));else return;
-  const t=$('#combototal');if(t)t.textContent=comboTotal();
+  else if(x.id==='combofind'){comboFind=x.value;$('#comboresults').innerHTML=comboResults();return}else return;
+  const t=$('#combosaving');if(t)t.textContent=comboSaving();
 });
 function saveCombo(){
   if(!isOwner())return;
@@ -3550,7 +3615,7 @@ function saveCombo(){
   const item={code,title,price,cat:'Combo offers',veg:dishes.every(d=>d.veg),icon:'🍱',combo:parts,slots:old?.slots||[]};
   item.name=title+' ('+comboParts(item)+')';
   cfg.menu=old?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];
-  saveCfg();comboForm={code:'',title:'',price:'',qty:{}};document.activeElement?.blur();render();toast('Combo saved.');
+  saveCfg();comboForm={code:'',title:'',price:'',qty:{}};comboFind='';document.activeElement?.blur();render();toast('Combo saved.');
 }
 let mealOpen=false;
 function mealPanel(m){
@@ -3735,7 +3800,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.3';
+const APP_VERSION='7.5';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -3777,6 +3842,9 @@ const actions={
   paylink:()=>payAsk(true),
   paycheck:async()=>{const r=await payAsk(false);if(r&&!r.paid)toast('Not paid yet.')},
   combosave:()=>saveCombo(),
+  comboadd:(b,d)=>comboStep(d.code,1),
+  combomore:(b,d)=>comboStep(d.code,1),
+  comboless:(b,d)=>comboStep(d.code,-1),
   comboedit:(b,d)=>{const x=cfg.menu.find(m=>m.code===d.code);comboForm={code:x.code,title:x.title||x.name,price:String(x.price),qty:Object.fromEntries(x.combo.map(p=>[p.code,p.qty]))};comboOpen=true;render();$('#combos').scrollIntoView({block:'start'})},
   comboclear:()=>{comboForm={code:'',title:'',price:'',qty:{}};render()},
   closedlg:()=>$('#dlg').close(),
@@ -3811,6 +3879,8 @@ const actions={
   picktable:(b,d)=>tablePicked('Dine-in',d.t),
   picktake:()=>tablePicked('Takeaway',''),
   settle:()=>askPaid(),
+  outsend:()=>{$('#dlg').close();outSend(held);held=[]},
+  outdrop:()=>{$('#dlg').close();held.forEach(([path])=>outWrite(path,null,true));held=[]},
   paidno:()=>showBill(order()),
   paidyes:(b,d)=>{
     const o=order();
@@ -3948,9 +4018,10 @@ document.addEventListener('click',e=>{
   else if(d.del){b.blur();setQty(o,+d.del,0)}
 
   else if(d.table){const h=tableOrder(d.table);
+    if(h&&stillOld())return;
     if(h&&h.id!==cur){fresh();cur=h.id}else if(!h){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}
-  else if(d.open){fresh();cur=d.open;tab='pos';render()}
+  else if(d.open){if(stillOld())return;fresh();cur=d.open;tab='pos';render()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
   else if(b.id==='hold')holdOrder();
   else if(d.view)showBill(orderById(d.view));

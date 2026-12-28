@@ -5,11 +5,42 @@
 <script>
 /* PASTE YOUR GOOGLE WEB APP ADDRESS between the quotes (it ends in /exec) */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTq_gcbwMU7ZVWZ-upc9OqcApYNiqrL6SXfGIGgrcVjZKc9UvgwN3M3sRCVWd1qf-k/exec';
+/* progress bar across the top while something is being processed */
+const busyList = [];
+let busyBox, busyText;
+function progress(label) {
+  if (!busyBox) {
+    busyBox = document.createElement('div'); busyBox.setAttribute('role', 'status');
+    busyBox.style.cssText = 'position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);z-index:100;pointer-events:none;text-align:center;font:700 14px system-ui,sans-serif';
+    const track = document.createElement('div'), fill = document.createElement('div');
+    track.style.cssText = 'height:6px;overflow:hidden;background:#ffd8c2';
+    fill.style.cssText = 'height:100%;width:40%;background:#d9480f';
+    busyText = document.createElement('span');
+    busyText.style.cssText = 'display:inline-block;padding:5px 14px;border-radius:0 0 10px 10px;background:#d9480f;color:#fff';
+    track.appendChild(fill); busyBox.append(track, busyText); document.body.appendChild(busyBox);
+    if (fill.animate) fill.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }], { duration: 1100, iterations: Infinity });
+  }
+  // an open dialog sits above the page, so the bar goes inside it
+  (document.querySelector('dialog[open]') || document.body).appendChild(busyBox);
+  const item = { label }, from = Date.now();
+  busyList.push(item); busyText.textContent = label; busyBox.hidden = false;
+  return () => setTimeout(() => {
+    busyList.splice(busyList.indexOf(item), 1);
+    if (busyList.length) busyText.textContent = busyList[busyList.length - 1].label;
+    else { busyBox.hidden = true; document.body.appendChild(busyBox); }
+  }, Math.max(0, 600 - (Date.now() - from)));
+}
 async function run(fn, ...args) {
+  const act = fn === 'api' ? args[1] : fn;
+  // background refreshes stay silent; the very first load does not
+  const quiet = ['people', 'brand', 'userList'].includes(act) || (act === 'state' && !String(args[2]).includes('"ver":""'));
+  const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
+  try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
   const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) })).json();
   if (r.failed) throw new Error('failed');
   return r.result;
+  } finally { if (done) done(); }
 }
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2852,6 +2883,22 @@ function keep(o){
   put('orders',o);
 }
 function fresh(){if($('#ticket')?.contains(document.activeElement))document.activeElement.blur();cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
+const orderRef=o=>'ORD-'+ymd(o.at||Date.now()).slice(5).split('-').reverse().join('')+'-'+o.id.slice(-4).toUpperCase();
+function drawPending(o){
+  const box=$('#held');if(box.parentElement!==$('#ticket'))$('#ticket').prepend(box);
+  const same=x=>o.phone&&x.phone===o.phone;
+  const list=open().filter(x=>x.lines.length&&x.id!==o.id).sort((a,b)=>!!same(b)-!!same(a));
+  box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
+  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+list.map(x=>`<button data-open="${esc(x.id)}" style="width:100%;text-align:left;color:#1f2328;background:#fff">${orderRef(x)} · ${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${x.customer?' · '+esc(x.customer):''} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}</button>`).join(''):'';
+}
+function holdOrder(){
+  const o=order();
+  if(!o.lines.length){toast('Add dishes first. No order has been created.');return}
+  const done=progress('Creating order…');
+  keep(o);
+  const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
+  fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
+}
 const tableOrder=t=>open().find(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
 function add(code){
   const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp);
@@ -2903,7 +2950,7 @@ function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.cre
 function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
-    ...(o.cancelled?['*** CANCELLED ***']:[]),
+    ...(o.cancelled?['*** CANCELLED ***']:[]),...(o.id?['Order: '+orderRef(o)]:[]),
     r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),where(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
     ...o.lines.flatMap(l=>[l.name,r('  '+l.qty+' x '+l.price.toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
     r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
@@ -2927,9 +2974,9 @@ function custFill(phone){
   $('#cstat').textContent=custStatus(phone);
 }
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
-function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal()}
-function showText(text,qr='',extra=''){
-  dialog(`<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
+function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
+function showText(text,qr='',extra='',logo=''){
+  dialog(`${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
   $('#dlg pre').textContent=text;
 }
 // the owner's bill code, or else made from the restaurant name: "Tasty Mango" gives TM
@@ -2940,7 +2987,7 @@ const waLink=(phone,text,label)=>`<a class="btn" href="https://wa.me/91${phone}?
 function showBill(o){
   /* no payment QR on a paid bill, so nobody pays twice */
   const qr=!o.paidAt&&cfg.upi?qrSvg(upiLink(totals(o).total,where(o))):'';
-  showText(billText(o),qr,o.paidAt?`<input id="mailto" type="email" placeholder="Customer email" aria-label="Customer email" value="${esc(o.email||data.customers['c'+o.phone]?.email||'')}"><button data-a="mailbill" data-id="${o.id}">Email bill</button>`:'');
+  showText(billText(o),qr,o.paidAt?`<input id="mailto" type="email" placeholder="Customer email" aria-label="Customer email" value="${esc(o.email||data.customers['c'+o.phone]?.email||'')}"><button data-a="mailbill" data-id="${o.id}">Email bill</button>`:'',cfg.logo);
 }
 async function complete(received){
   if(isWaiter())return;
@@ -2950,10 +2997,10 @@ async function complete(received){
   if(g!==''&&paise(g)<t.total){$('#bal').value='Short by '+money(t.total-paise(g));$('#given').focus();return}
   if(o.type==='Delivery'&&!(o.address||'').trim()){say('Enter the delivery address first.');alertDialog('Enter the delivery address before settling this bill.');return}
   if(method==='UPI'&&received!==t.total){upiDialog(o,t);return}
-  let n;paying=true;
+  let n;paying=true;const done=progress('Settling bill…');$('#done').disabled=true;
   try{n=db?.billNo?await db.billNo(o.id):1+Math.max(0,...all().map(x=>x.no?+x.no.split('-').pop():0))}
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
-  finally{paying=false}
+  finally{paying=false;done();$('#done').disabled=false}
   sendKitchen(o,false);
   o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=method;o.paidAt=Date.now();o.rate=cfg.rate;o.given=g===''?t.total/100:+g;o.used=usage(o.lines);
   keep(o);
@@ -3076,7 +3123,7 @@ function drawPos(){
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
   drawRepeat(o);setv('#email',o.email||'');setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#packrow').hidden=isDine(o)||!packCharge();$('#pack').checked=!o.noPack;$('#packrow span').textContent='Add packing charge ₹'+packCharge();$('#phone').placeholder='Phone no.';setv('#disc',o.disc||0);
   $('#offers').checked=!!o.offers;$('#disc').max=maxDisc();
-  $('#held').innerHTML='';
+  drawPending(o);
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}"><span>${esc(c)}</span><span class="mut">${c==='All'?m.length:m.filter(x=>x.cat===c).length}</span></button>`).join('');
   const q=search.toLowerCase();
   $('#items').innerHTML=m.filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>`<button data-add="${esc(x.code)}" class="${x.veg?'':'n'} ${o.lines.some(l=>l.code===x.code)?'on':''}" ${left(x)===0?'disabled':''} title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${stockTag(x)}</span><b>₹${x.price}</b></button>`).join('')||'<p class="mut">Nothing matches.</p>';
@@ -3130,7 +3177,7 @@ function drawBills(){
   const l=paid();
   // unpaid orders that no table button leads to: takeaway, delivery, split bills
   const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
-  $('#page').innerHTML=findPanel()+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${esc(o.table||o.type||'Order')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
+  $('#page').innerHTML=findPanel()+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(o.table||o.type||'Dine-in')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
 }
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
@@ -3297,7 +3344,7 @@ const actions={
   xless:()=>xStep(-1),
   xmore:()=>xStep(1),
   xadd:()=>addOther(),
-  print:()=>printHtml('<pre>'+esc($('#dlg pre').textContent)+'</pre>'+($('#dlg .qr svg')?.outerHTML||'')),
+  print:()=>printHtml(($('#billlogo')?.outerHTML||'')+'<pre>'+esc($('#dlg pre').textContent)+'</pre>'+($('#dlg .qr svg')?.outerHTML||'')),
   copy:b=>copyText($('#dlg pre').textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy'),
   kot:()=>{sendKitchen(order(),true);render()},
   preview:()=>order().lines.length?showBill(order()):say('Add dishes first.'),
@@ -3414,7 +3461,7 @@ document.addEventListener('click',e=>{
   else if(d.pay){$('#method').value=d.pay;syncPay()}
   else if(d.open){fresh();cur=d.open;tab='pos';render()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
-  else if(b.id==='hold'){fresh();render()}
+  else if(b.id==='hold')holdOrder();
   else if(b.id==='done')complete();
   else if(d.view)showBill(orderById(d.view));
   else if(b.id==='sample'){sample=!sample;b.blur();render()}

@@ -74,7 +74,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 .tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--fg);padding-top:6px}.big{font-size:30px;font-weight:800;color:var(--acc)}
 .paybtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.paybtns button.on{background:var(--acc);color:var(--on);font-weight:700}#method{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-#done{font-size:17px;min-height:52px}#jump{display:none}
+#done{font-size:17px;min-height:48px}.paidmark{margin-right:auto;align-self:center;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7ee;border-radius:10px;padding:5px 14px;font-weight:800;font-size:18px;letter-spacing:1px;transform:rotate(-4deg)}#jump{display:none}
 #search{padding:11px 14px}
 .shelf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 #cats{display:flex;flex-direction:column;gap:2px}#cats button{display:flex;justify-content:space-between;gap:6px;border:0;background:none;text-align:left;border-left:3px solid transparent;border-radius:0}#cats button.on{border-left-color:var(--acc);background:var(--soft);font-weight:700}
@@ -3205,8 +3205,8 @@ function custFill(phone){
 }
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
 function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
-function showText(text,qr='',extra='',logo='',foot=''){
-  dialog(`<div class="topclose row" style="justify-content:flex-end;flex-wrap:wrap"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}${foot}`);
+function showText(text,qr='',extra='',logo='',foot='',lead=''){
+  dialog(`<div class="topclose row" style="justify-content:flex-end;flex-wrap:wrap">${lead}<button data-a="print"${lead.includes('id="done"')?'':' class="pri"'}>Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}${foot}`);
   $('#dlg pre').textContent=text;
 }
 // the owner's bill code, or else made from the restaurant name: "Tasty Mango" gives TM
@@ -3227,9 +3227,21 @@ document.addEventListener('input',e=>{if(e.target.id==='mailto')showOwner()});
 function showBill(o){
   /* no payment QR on a paid bill, so nobody pays twice */
   const qr=!o.paidAt&&cfg.upi?qrSvg(upiLink(totals(o).total,where(o))):'';
-  const settle=!o.paidAt&&ready&&!isWaiter()&&o.id===order().id?'<button id="done" class="pri" data-a="settle" style="width:100%;margin-top:10px">Settle bill (F12)</button>':'';
-  showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,settle);
+  const lead=o.paidAt?(o.cancelled?'':'<span id="paidmark" class="paidmark">✓ PAID</span>')
+    :ready&&!isWaiter()&&o.id===order().id?'<button id="done" class="pri" data-a="settle" style="margin-right:auto">Settle bill (F12)</button>':'';
+  showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,'',lead);
 }
+function askPaid(){
+  const o=order();if(isWaiter()||paying||!ready||!o.lines.length)return;
+  const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card',...(db?.online?.()||now==='Online'?['Online']:[])];
+  dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option ${w===now?'selected':''}>${w}</option>`).join('')}</select></label><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
+  paidQr();
+}
+function paidQr(){
+  const o=order(),t=totals(o),box=$('#paidqr');if(!box)return;
+  box.innerHTML=$('#paidby').value==='UPI'&&cfg.upi?qrSvg(upiLink(t.total,where(o)))+`<small>Scan to pay ${money(t.total)}. Check the money has arrived.</small>`:'';
+}
+document.addEventListener('change',e=>{if(e.target.id==='paidby')paidQr()});
 async function complete(received){
   if(isWaiter())return;
   const o=order(),t=totals(o);if(paying||!ready||!o.lines.length)return;
@@ -3707,7 +3719,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.0';
+const APP_VERSION='7.1';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -3780,7 +3792,14 @@ const actions={
   print:()=>printHtml(($('#billlogo')?.outerHTML||'')+'<pre>'+esc($('#dlg pre').textContent)+'</pre>'+($('#dlg .qr svg')?.outerHTML||'')),
   copy:b=>copyText($('#dlg pre').textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy'),
   kot:()=>{sendKitchen(order(),true);render()},
-  settle:()=>{$('#dlg').close();complete()},
+  settle:()=>askPaid(),
+  paidno:()=>showBill(order()),
+  paidyes:(b,d)=>{
+    const o=order();
+    if((o.id||'')!==d.id){$('#dlg').close();return}
+    if(totals(o).total!==+d.t){askPaid();return} // the bill changed while the question was open
+    $('#method').value=$('#paidby').value;syncPay();$('#dlg').close();complete(+d.t);
+  },
   preview:()=>order().lines.length?showBill(order()):say('Add dishes first.'),
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
   domerge:(b,d)=>doMerge(d.id),
@@ -3975,7 +3994,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='search'){const b=$('#items [data-add]:not(:disabled)');if(search&&b){search='';e.target.value='';add(b.dataset.add)}return}
   const to={F4:'#search',F6:'#cart [data-qty]',F8:'#given',F9:'[data-pay].on'}[e.key];
   if(to){e.preventDefault();const t=[...document.querySelectorAll(to)].pop();if(t){t.focus();t.select&&t.select()}}
-  else if(e.key==='F12'){e.preventDefault();document.activeElement.blur();complete()}
+  else if(e.key==='F12'){e.preventDefault();document.activeElement.blur();askPaid()}
 });
 document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]'),p=$('#tip');p.style.display=t?'block':'none';if(t){p.textContent=t.dataset.tip;p.style.left=Math.min(e.clientX+10,innerWidth-150)+'px';p.style.top=e.clientY-30+'px'}});
 /* sample figures for previewing the reports; never saved */

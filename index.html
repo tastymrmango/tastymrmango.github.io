@@ -3478,7 +3478,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.7';
+const APP_VERSION='5.8';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3795,6 +3795,101 @@ load();
 const params = new URLSearchParams(location.search);
 if (params.get('t') && API_URL) guestPage(params);
 else document.querySelectorAll('script[data-app]').forEach(x => { const el = document.createElement('script'); el.textContent = x.textContent; document.body.appendChild(el); });
+</script>
+<script>
+/* screen language, kept on this device. Dish names, saved data and bills are never translated. */
+(()=>{
+const T=`New order|புதிய ஆர்டர்|नया ऑर्डर
+Kitchen|சமையலறை|रसोई
+Bill history|பில் வரலாறு|बिल इतिहास
+Menu card|மெனு அட்டை|मेन्यू कार्ड
+Stock|சரக்கு|स्टॉक
+Day close|நாள் முடிவு|दिन समाप्ति
+Expenses|செலவுகள்|खर्च
+Customers|வாடிக்கையாளர்கள்|ग्राहक
+Reports|அறிக்கைகள்|रिपोर्ट
+Setup|அமைப்பு|सेटअप
+Served now|இப்போது பரிமாறுபவை|अभी परोसे जाने वाले
+Breakfast|காலை உணவு|नाश्ता
+Lunch|மதிய உணவு|दोपहर का भोजन
+Evening snacks|மாலை சிற்றுண்டி|शाम का नाश्ता
+Dinner|இரவு உணவு|रात का भोजन
+Full menu|முழு மெனு|पूरा मेन्यू
+Out of stock|கையிருப்பு இல்லை|स्टॉक में नहीं
+Mark out of stock|கையிருப்பு இல்லை எனக் குறி|स्टॉक खत्म बताएँ
+Back in stock|மீண்டும் உள்ளது|फिर उपलब्ध
++ Add|+ சேர்|+ जोड़ें
+All|அனைத்தும்|सभी
+Dine-in|உள்ளே உணவு|यहीं भोजन
+Takeaway|பார்சல்|पार्सल
+Delivery|டெலிவரி|डिलीवरी
+free|காலி|खाली
+Move table|மேசை மாற்று|टेबल बदलें
+Split bill|பில் பிரி|बिल बाँटें
+Merge tables|மேசைகளை இணை|टेबल जोड़ें
+Send to kitchen|சமையலறைக்கு அனுப்பு|रसोई में भेजें
+✓ Sent to kitchen|✓ அனுப்பப்பட்டது|✓ रसोई में भेजा
+Served|பரிமாறப்பட்டது|परोसा गया
+Ready|தயார்|तैयार
+Free|இலவசம்|मुफ़्त
+Remove|நீக்கு|हटाएँ
+Subtotal|கூட்டுத்தொகை|उप-योग
+Discount|தள்ளுபடி|छूट
+Discount %|தள்ளுபடி %|छूट %
+Order note|ஆர்டர் குறிப்பு|ऑर्डर नोट
+To pay|செலுத்த வேண்டியது|देय राशि
+Cash|ரொக்கம்|नकद
+Card|அட்டை|कार्ड
+Customer phone|வாடிக்கையாளர் தொலைபேசி|ग्राहक का फ़ोन
+Look up|தேடு|खोजें
+Amount given (F8)|கொடுத்த தொகை (F8)|दी गई राशि (F8)
+Balance|மீதி|बाकी
+Show bill / QR|பில் / QR காட்டு|बिल / QR दिखाएँ
+Settle bill (F12)|பில் முடி (F12)|बिल चुकता करें (F12)
+Save and start next order|சேமித்து அடுத்த ஆர்டர்|सहेजें और अगला ऑर्डर
+Print|அச்சிடு|प्रिंट
+Copy|நகலெடு|कॉपी
+Email|மின்னஞ்சல்|ईमेल
+Close|மூடு|बंद करें
+Cancel|ரத்து|रद्द करें
+OK|சரி|ठीक है
+Sign in|உள்நுழை|साइन इन
+Switch user|பயனரை மாற்று|उपयोगकर्ता बदलें
+Add to order|ஆர்டரில் சேர்|ऑर्डर में जोड़ें
+Save|சேமி|सहेजें
+Find|தேடு|खोजें
+Connected.|இணைக்கப்பட்டது.|कनेक्ट हो गया।
+No dishes yet. Pick from the menu.|உணவு சேர்க்கவில்லை. மெனுவில் தேர்வு செய்யவும்.|अभी कोई व्यंजन नहीं। मेन्यू से चुनें।
+Not sent to the kitchen yet|இன்னும் சமையலறைக்கு அனுப்பவில்லை|अभी रसोई में नहीं भेजा
+Nothing is out of stock.|அனைத்தும் கையிருப்பில் உள்ளன.|सब कुछ उपलब्ध है।
+Search dish or code, press Enter to add (F4)|உணவு அல்லது குறியீடு தேடவும் (F4)|व्यंजन या कोड खोजें (F4)`;
+const D={};T.split('\n').forEach(r=>{const [en,ta,hi]=r.split('|');D[en]={ta,hi}});
+let lang='en';try{lang=localStorage.getItem('hyvs_rs-lang')||'en'}catch(e){}
+const word=t=>{const v=t.match(/^View bill \((\d+) items?, (.*)\)$/);
+  if(v)return (lang==='ta'?'பில் காண்க':'बिल देखें')+' ('+v[1]+', '+v[2]+')';
+  const m=t.match(/^(.*?)( \(\d+\))?$/s),w=D[m[1]]?.[lang];return w?w+(m[2]||''):t};
+/* remembers the English, so switching back and later redraws both work */
+function put(o,key,now,set){
+  const saved=o['__'+key];
+  const en=saved&&saved.shown===now?saved.en:now,core=en.trim();
+  const shown=lang==='en'||!core?en:en.replace(core,()=>word(core));
+  o['__'+key]={en,shown};if(shown!==now)set(shown);
+}
+function walk(n){
+  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,pre,#print,.nm,#hotel,#lang'))return;
+    if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.value=p.textContent; /* the saved value stays English */
+    put(n,'t',n.nodeValue,v=>n.nodeValue=v);return}
+  if(n.nodeType!==1||n.matches('script,style,pre,#print'))return;
+  if(n.placeholder)put(n,'p',n.placeholder,v=>n.placeholder=v);
+  n.childNodes.forEach(walk);
+}
+const sel=document.createElement('select');sel.id='lang';sel.setAttribute('aria-label','Language');sel.style.cssText='width:auto;margin-left:auto;padding:4px 6px;font-size:13px';
+[['en','English'],['ta','தமிழ்'],['hi','हिन्दी']].forEach(([v,t])=>sel.add(new Option(t,v)));sel.value=lang;
+const user=document.querySelector('#user');if(user)user.before(sel);else document.querySelector('nav')?.append(sel);
+sel.onchange=()=>{lang=sel.value;try{localStorage.setItem('hyvs_rs-lang',lang)}catch(e){}document.documentElement.lang=lang;walk(document.body);sel.blur()};
+new MutationObserver(list=>list.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else walk(m.target)})).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder']});
+document.documentElement.lang=lang;walk(document.body);
+})();
 </script>
 </body>
 </html>

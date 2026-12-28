@@ -3351,7 +3351,7 @@ function drawBills(){
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
   const recipe=[0,1,2,3].map(i=>{const r=e.recipe?.[i]||{};return`<div class="row gap"><select id="rs${i}" style="max-width:220px" aria-label="Stock item ${i+1}"><option value="">No stock item</option>${stock.map(s=>`<option value="${s.id}" ${r.id===s.id?'selected':''}>${esc(s.name)} (${esc(s.unit)})</option>`).join('')}</select><input id="rq${i}" type="number" min="0" step="any" placeholder="Used per portion" value="${r.qty||''}" style="width:160px"></div>`}).join('');
-  $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary>${stock.length?recipe:'<p class="mut">Add items on the Stock screen first.</p>'}</details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
+  $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mta" maxlength="60" placeholder="Tamil name (optional)" value="${esc(e.nameTa||'')}" style="flex-basis:160px"><input id="mhi" maxlength="60" placeholder="Hindi name (optional)" value="${esc(e.nameHi||'')}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary>${stock.length?recipe:'<p class="mut">Add items on the Stock screen first.</p>'}</details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
   (own?mealPanel(m):'')+
   cats.map(c=>`<h2 class="mcat">${esc(c)}</h2><div class="mgrid">${m.filter(x=>x.cat===c).map(x=>`<div class="dish">${pic(x)}<div><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span> <b>${esc(x.name)}</b></div><small class="mut">${esc(x.code)}</small>${stockTag(x)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':''}<small class="mut">${esc(slotsOf(x).map(s=>s.name).join(', ')||'All day')}</small><span class="price">₹${x.price}</span>${own?`<div class="row"><button data-edit="${esc(x.code)}">Edit</button><button data-rm="${esc(x.code)}">Delete</button></div>`:''}</div>`).join('')}</div>`).join('');
 }
@@ -3485,7 +3485,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.9';
+const APP_VERSION='6.0';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3687,7 +3687,7 @@ document.addEventListener('click',e=>{
     const rows=$('#rs0')?[0,1,2,3].map(i=>{const id=$('#rs'+i).value,typed=$('#rq'+i).value;return{id,qty:typed===''&&['pieces','boxes','packets'].includes(data.stock[id]?.unit)?1:+typed}}).filter(r=>r.id):null;
     if(rows?.some(r=>!(r.qty>0))){$('#merr').textContent='Enter how much stock one portion uses.';return}
     const recipe=rows||old?.recipe||[];
-    const item={code,name,price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe,slots:old?.slots||[]};
+    const item={code,name,nameTa:$('#mta').value.trim(),nameHi:$('#mhi').value.trim(),price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe,slots:old?.slots||[]};
     cfg.menu=editing?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];editing=null;b.blur();saveCfg();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='phone')paintPhone()});
@@ -3869,10 +3869,38 @@ Connected.|இணைக்கப்பட்டது.|कनेक्ट हो
 No dishes yet. Pick from the menu.|உணவு சேர்க்கவில்லை. மெனுவில் தேர்வு செய்யவும்.|अभी कोई व्यंजन नहीं। मेन्यू से चुनें।
 Not sent to the kitchen yet|இன்னும் சமையலறைக்கு அனுப்பவில்லை|अभी रसोई में नहीं भेजा
 Nothing is out of stock.|அனைத்தும் கையிருப்பில் உள்ளன.|सब कुछ उपलब्ध है।
-Search dish or code, press Enter to add (F4)|உணவு அல்லது குறியீடு தேடவும் (F4)|व्यंजन या कोड खोजें (F4)`;
+Search dish or code, press Enter to add (F4)|உணவு அல்லது குறியீடு தேடவும் (F4)|व्यंजन या कोड खोजें (F4)
+Paneer Butter Masala|பனீர் பட்டர் மசாலா|पनीर बटर मसाला
+Dal Tadka|பருப்பு தட்கா|दाल तड़का
+Veg Biryani|வெஜ் பிரியாணி|वेज बिरयानी
+Masala Dosa|மசாலா தோசை|मसाला डोसा
+Idli (2 pcs)|இட்லி (2)|इडली (2)
+Butter Naan|பட்டர் நான்|बटर नान
+Jeera Rice|சீரக சாதம்|जीरा राइस
+Gobi Manchurian|கோபி மஞ்சூரியன்|गोभी मंचूरियन
+Chicken Biryani|சிக்கன் பிரியாணி|चिकन बिरयानी
+Butter Chicken|பட்டர் சிக்கன்|बटर चिकन
+Chicken 65|சிக்கன் 65|चिकन 65
+Mutton Curry|மட்டன் குழம்பு|मटन करी
+Fish Fry|மீன் வறுவல்|फिश फ्राई
+Egg Curry|முட்டை குழம்பு|अंडा करी
+Masala Chai|மசாலா டீ|मसाला चाय
+Filter Coffee|பில்டர் காபி|फ़िल्टर कॉफ़ी
+Fresh Lime Soda|லைம் சோடா|नींबू सोडा
+Sweet Lassi|இனிப்பு லஸ்ஸி|मीठी लस्सी
+Gulab Jamun (2 pcs)|குலாப் ஜாமூன் (2)|गुलाब जामुन (2)
+Ice Cream|ஐஸ் கிரீம்|आइसक्रीम
+Main course|முக்கிய உணவு|मुख्य भोजन
+Rice|சாதம்|चावल
+Tiffin|டிபன்|टिफ़िन
+Breads|ரொட்டி வகைகள்|रोटी-नान
+Starter|தொடக்க உணவு|स्टार्टर
+Beverage|பானங்கள்|पेय
+Dessert|இனிப்பு|मिठाई`;
 const D={};T.split('\n').forEach(r=>{const [en,ta,hi]=r.split('|');D[en]={ta,hi}});
 let lang='en';try{lang=localStorage.getItem('hyvs_rs-lang')||'en'}catch(e){}
-const word=t=>{const v=t.match(/^View bill \((\d+) items?, (.*)\)$/);
+const own=t=>typeof cfg!=='undefined'?cfg.menu.find(x=>x.name===t)?.[lang==='ta'?'nameTa':'nameHi']:'';
+const word=t=>{const q=t.match(/^(\d+ × )(.*)$/s);if(q)return q[1]+word(q[2]);const o=own(t);if(o)return o;const v=t.match(/^View bill \((\d+) items?, (.*)\)$/);
   if(v)return (lang==='ta'?'பில் காண்க':'बिल देखें')+' ('+v[1]+', '+v[2]+')';
   const m=t.match(/^(.*?)( \(\d+\))?$/s),w=D[m[1]]?.[lang];return w?w+(m[2]||''):t};
 /* remembers the English, so switching back and later redraws both work */
@@ -3883,7 +3911,7 @@ function put(o,key,now,set){
   o['__'+key]={en,shown};if(shown!==now)set(shown);
 }
 function walk(n){
-  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,pre,#print,.nm,#hotel,#lang'))return;
+  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,pre,#print,#hotel,#lang'))return;
     if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.value=p.textContent; /* the saved value stays English */
     put(n,'t',n.nodeValue,v=>n.nodeValue=v);return}
   if(n.nodeType!==1||n.matches('script,style,pre,#print'))return;

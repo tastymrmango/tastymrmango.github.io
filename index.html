@@ -88,7 +88,7 @@ pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10p
 #tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:12px;display:none}
 @media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}.pos>.menu{order:-1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
 @media(max-width:560px){.shelf{grid-template-columns:minmax(0,1fr)}#cats{flex-direction:row;overflow-x:auto}#cats button{flex:none}#items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
-.pic{font-style:normal;font-size:26px;line-height:1;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:hsl(var(--h) 80% 55% / .16)}
+.pic{position:relative;overflow:hidden}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#items .pic:has(img),.pic:has(img){width:56px;height:56px;border-radius:14px}.pic{font-style:normal;font-size:26px;line-height:1;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:hsl(var(--h) 80% 55% / .16)}
 #items .tile .nm{flex:1;min-width:0}
 .mcat{margin:18px 0 8px;font:700 17px Georgia,serif;border-bottom:2px solid var(--soft);padding-bottom:4px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -2706,11 +2706,37 @@ B03|Fresh Lime Soda|60
 B04|Sweet Lassi|70
 D01|Gulab Jamun (2 pcs)|60
 D02|Ice Cream|80`.split('\n').map(l=>{const [code,name,price]=l.split('|');return{code,name,price:+price,veg:code[0]!=='N',cat:catOf(code)}});
+const SOUTH=`S01|Plain Dosa|60|Tiffin
+S02|Onion Uttapam|80|Tiffin
+S03|Rava Dosa|90|Tiffin
+S04|Ghee Roast|110|Tiffin
+S05|Medu Vada (2 pcs)|50|Tiffin
+S06|Ven Pongal|70|Tiffin
+S07|Rava Upma|50|Tiffin
+S08|Poori Masala|70|Tiffin
+S09|Idiyappam|60|Tiffin
+S10|Appam (2 pcs)|60|Tiffin
+S11|Parotta (2 pcs)|50|Breads
+S12|Chapati (2 pcs)|40|Breads
+S13|South Indian Meals|140|Main course
+S14|Sambar Rice|90|Rice
+S15|Curd Rice|70|Rice
+S16|Lemon Rice|70|Rice
+S17|Tamarind Rice|70|Rice
+S18|Onion Bajji|40|Starter
+S19|Masala Vada (2 pcs)|40|Starter
+S20|Buttermilk|20|Beverage
+S21|Rava Kesari|50|Dessert
+S22|Payasam|60|Dessert`;
 const ICONS=['🍛','🍚','🥞','🥟','🍞','🧀','🥣','🍲','🥦','🍗','🍖','🐟','🥚','🍢','🍜','🥗','🍟','🥪','🍕','🍔','🌶','🍵','☕','🥛','🍋','🥤','🍹','🍮','🍨','🍰','🍴'];
 const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
 const BYCAT={'Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
 const iconFor=x=>x.icon||(/masala chai/i.test(x.name)?'🍵':(WORDS.find(w=>w[0].test(x.name.toLowerCase()))||[])[1])||BYCAT[x.cat]||'🍴';
-const pic=x=>`<i class="pic" aria-hidden="true" style="--h:${[...x.cat].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360}">${esc(iconFor(x))}</i>`;
+const noPic=new Set();
+window.noPhoto=img=>{noPic.add(img.getAttribute('src'));img.remove()};
+/* the dish's own photo link, or else img/<code>.jpg beside this page */
+const photoTag=x=>{const src=/^https:\/\//.test(x.photo||'')?x.photo:x.code?'img/'+encodeURIComponent(x.code)+'.jpg':'';return src&&!noPic.has(src)?`<img src="${esc(src)}" alt="" onerror="noPhoto(this)">`:''};
+const pic=x=>`<i class="pic" aria-hidden="true" style="--h:${[...x.cat].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360}">${esc(iconFor(x))}${photoTag(x)}</i>`;
 const SKINS=[['white','White','#d9480f'],['plum','Plum','#7a2e5d'],['ocean','Ocean','#0b66a8'],['leaf','Leaf','#1f7a3d'],['dark','Dark','#15171a']];
 let skin='white';try{skin=localStorage.getItem('hyvs_rs-theme')||'white'}catch(e){}
 document.documentElement.dataset.skin=skin;
@@ -3351,7 +3377,7 @@ function drawBills(){
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
   const recipe=[0,1,2,3].map(i=>{const r=e.recipe?.[i]||{};return`<div class="row gap"><select id="rs${i}" style="max-width:220px" aria-label="Stock item ${i+1}"><option value="">No stock item</option>${stock.map(s=>`<option value="${s.id}" ${r.id===s.id?'selected':''}>${esc(s.name)} (${esc(s.unit)})</option>`).join('')}</select><input id="rq${i}" type="number" min="0" step="any" placeholder="Used per portion" value="${r.qty||''}" style="width:160px"></div>`}).join('');
-  $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mta" maxlength="60" placeholder="Tamil name (optional)" value="${esc(e.nameTa||'')}" style="flex-basis:160px"><input id="mhi" maxlength="60" placeholder="Hindi name (optional)" value="${esc(e.nameHi||'')}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary>${stock.length?recipe:'<p class="mut">Add items on the Stock screen first.</p>'}</details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
+  $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mph" type="url" placeholder="Photo link https://… (optional)" value="${esc(e.photo||'')}" style="flex-basis:220px"><input id="mta" maxlength="60" placeholder="Tamil name (optional)" value="${esc(e.nameTa||'')}" style="flex-basis:160px"><input id="mhi" maxlength="60" placeholder="Hindi name (optional)" value="${esc(e.nameHi||'')}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary>${stock.length?recipe:'<p class="mut">Add items on the Stock screen first.</p>'}</details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button><button data-a="southadd">Add South Indian dishes</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
   (own?mealPanel(m):'')+
   cats.map(c=>`<h2 class="mcat">${esc(c)}</h2><div class="mgrid">${m.filter(x=>x.cat===c).map(x=>`<div class="dish">${pic(x)}<div><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span> <b>${esc(x.name)}</b></div><small class="mut">${esc(x.code)}</small>${stockTag(x)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':''}<small class="mut">${esc(slotsOf(x).map(s=>s.name).join(', ')||'All day')}</small><span class="price">₹${x.price}</span>${own?`<div class="row"><button data-edit="${esc(x.code)}">Edit</button><button data-rm="${esc(x.code)}">Delete</button></div>`:''}</div>`).join('')}</div>`).join('');
 }
@@ -3485,7 +3511,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='6.0';
+const APP_VERSION='6.1';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3590,6 +3616,9 @@ const actions={
     try{findList=await db.find(date);findFor=date}catch(e){b.disabled=false;b.textContent='Find';say('Could not search. Check that the new Code.gs is deployed.');return}
     b.blur();render()},
   oldbill:(b,d)=>{const x=findList[+d.i];showText(oldBillText(x),'',emailButton(x.phone,'','bill '+x.no))},
+  southadd:()=>{if(!ready||!isOwner())return;const have=new Set(cfg.menu.flatMap(m=>[m.code,m.name.toLowerCase()]));
+    const add=SOUTH.split('\n').map(r=>r.split('|')).filter(([c,n])=>!have.has(c)&&!have.has(n.toLowerCase())).map(([code,name,price,cat])=>({code,name,price:+price,cat,veg:true,recipe:[],slots:[]}));
+    if(add.length){cfg.menu=[...cfg.menu,...add];saveCfg()}say(add.length?add.length+' dishes added. Please check their prices.':'These dishes are already on your menu.');render()},
   ready:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true}:k);put('orders',o);render()},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},
@@ -3687,7 +3716,7 @@ document.addEventListener('click',e=>{
     const rows=$('#rs0')?[0,1,2,3].map(i=>{const id=$('#rs'+i).value,typed=$('#rq'+i).value;return{id,qty:typed===''&&['pieces','boxes','packets'].includes(data.stock[id]?.unit)?1:+typed}}).filter(r=>r.id):null;
     if(rows?.some(r=>!(r.qty>0))){$('#merr').textContent='Enter how much stock one portion uses.';return}
     const recipe=rows||old?.recipe||[];
-    const item={code,name,nameTa:$('#mta').value.trim(),nameHi:$('#mhi').value.trim(),price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe,slots:old?.slots||[]};
+    const item={code,name,photo:$('#mph').value.trim(),nameTa:$('#mta').value.trim(),nameHi:$('#mhi').value.trim(),price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe,slots:old?.slots||[]};
     cfg.menu=editing?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];editing=null;b.blur();saveCfg();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='phone')paintPhone()});
@@ -3896,7 +3925,29 @@ Tiffin|டிபன்|टिफ़िन
 Breads|ரொட்டி வகைகள்|रोटी-नान
 Starter|தொடக்க உணவு|स्टार्टर
 Beverage|பானங்கள்|पेय
-Dessert|இனிப்பு|मिठाई`;
+Dessert|இனிப்பு|मिठाई
+Plain Dosa|சாதா தோசை|सादा डोसा
+Onion Uttapam|வெங்காய ஊத்தப்பம்|प्याज़ उत्तपम
+Rava Dosa|ரவா தோசை|रवा डोसा
+Ghee Roast|நெய் ரோஸ்ட்|घी रोस्ट डोसा
+Medu Vada (2 pcs)|மெது வடை (2)|मेदु वड़ा (2)
+Ven Pongal|வெண் பொங்கல்|वेन पोंगल
+Rava Upma|ரவா உப்புமா|रवा उपमा
+Poori Masala|பூரி மசாலா|पूरी मसाला
+Idiyappam|இடியாப்பம்|इडियप्पम
+Appam (2 pcs)|ஆப்பம் (2)|अप्पम (2)
+Parotta (2 pcs)|பரோட்டா (2)|परोट्टा (2)
+Chapati (2 pcs)|சப்பாத்தி (2)|चपाती (2)
+South Indian Meals|சாப்பாடு|दक्षिण भारतीय थाली
+Sambar Rice|சாம்பார் சாதம்|सांभर चावल
+Curd Rice|தயிர் சாதம்|दही चावल
+Lemon Rice|எலுமிச்சை சாதம்|नींबू चावल
+Tamarind Rice|புளியோதரை|इमली चावल
+Onion Bajji|வெங்காய பஜ்ஜி|प्याज़ भज्जी
+Masala Vada (2 pcs)|மசால் வடை (2)|मसाला वड़ा (2)
+Buttermilk|மோர்|छाछ
+Rava Kesari|ரவா கேசரி|रवा केसरी
+Payasam|பாயசம்|पायसम`;
 const D={};T.split('\n').forEach(r=>{const [en,ta,hi]=r.split('|');D[en]={ta,hi}});
 let lang='en';try{lang=localStorage.getItem('hyvs_rs-lang')||'en'}catch(e){}
 const own=t=>typeof cfg!=='undefined'?cfg.menu.find(x=>x.name===t)?.[lang==='ta'?'nameTa':'nameHi']:'';

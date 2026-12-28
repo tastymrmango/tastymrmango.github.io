@@ -205,8 +205,8 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-a
 <div id="upi" class="qr"></div>
 <label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
-<div class="acts"><button data-a="preview" class="pri">Show bill</button></div>
-<button id="hold">Save and start next order</button><button id="cxl" data-a="cancelorder" hidden>Cancel order</button>
+<div style="display:flex;gap:8px;margin-bottom:8px"><button data-a="preview" class="pri" style="flex:1">Generate bill</button><button id="cxl" data-a="cancelorder" style="flex:1" hidden>Cancel order</button></div>
+<button id="hold">Save and start next order</button>
 </div>
 <div class="menu">
 <input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div id="slotbar"></div><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
@@ -3601,7 +3601,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='6.6';
+const APP_VERSION='6.7';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3982,7 +3982,7 @@ Customer phone|வாடிக்கையாளர் தொலைபேசி|
 Look up|தேடு|खोजें
 Amount given (F8)|கொடுத்த தொகை (F8)|दी गई राशि (F8)
 Balance|மீதி|बाकी
-Show bill|பில் காட்டு|बिल दिखाएँ
+Generate bill|பில் உருவாக்கு|बिल बनाएँ
 Settle bill (F12)|பில் முடி (F12)|बिल चुकता करें (F12)
 Save and start next order|சேமித்து அடுத்த ஆர்டர்|सहेजें और अगला ऑर्डर
 Print|அச்சிடு|प्रिंट

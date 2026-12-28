@@ -2898,6 +2898,7 @@ const inTime=m=>!slotsOf(m).length||slotsOf(m).some(slotOn);
 const whenText=m=>slotsOf(m).map(s=>s.name+' '+time12(s.from)+'–'+time12(s.to)).join(', ');
 let slotView='now';
 function inView(m){
+  if(slotView==='out')return isShort(m);
   if(slotView==='all'||!(m.slots||[]).length)return true;
   if(slotView==='now')return!slots().some(slotOn)||inTime(m);
   return m.slots.includes(slotView);
@@ -2908,6 +2909,7 @@ const soldId=c=>'x'+[...c].map(ch=>ch.codePointAt(0).toString(16)).join('');
 const soldRec=c=>data.soldout[soldId(c)];
 const isOut=c=>soldRec(c)?.status==='out';
 const canApprove=()=>!isWaiter()&&!isChef()&&serverRole()!=='cleaner';
+const isShort=m=>!!soldRec(m.code)||left(m)===0;
 const dishName=c=>cfg.menu.find(m=>m.code===c)?.name||c;
 const clock=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const dueList=()=>Object.values(data.soldout).filter(s=>s.status==='out'&&s.remindAt&&s.remindAt<=Date.now());
@@ -3110,7 +3112,7 @@ function custFill(phone){
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
 function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
 function showText(text,qr='',extra='',logo=''){
-  dialog(`<div class="topclose"><button data-a="closedlg">✕ Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
+  dialog(`<div class="topclose row" style="justify-content:flex-end;flex-wrap:wrap"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}`);
   $('#dlg pre').textContent=text;
 }
 // the owner's bill code, or else made from the restaurant name: "Tasty Mango" gives TM
@@ -3118,10 +3120,20 @@ const billCode=()=>{const clean=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9
   return own.slice(0,6)||(w.length>1?w.map(x=>x[0]).join('').slice(0,4):(w[0]||'BILL').slice(0,3))};
 const phoneOk=p=>/^[6-9]\d{9}$/.test(p||'');
 const waLink=(phone,text,label)=>`<a class="btn" href="https://wa.me/91${phone}?text=${encodeURIComponent(text)}" ${window.AndroidBridge?'':'target="_blank" rel="noopener"'}>${label}</a>`;
+const emailButton=(phone,email,subject)=>`<button data-a="mailask" data-phone="${esc(phone||'')}" data-mail="${esc(email||data.customers['c'+phone]?.email||'')}" data-subject="${esc(subject)}">Email</button>`;
+const mailOwner=m=>Object.values(data.customers).find(c=>c.email&&c.email.toLowerCase()===m.toLowerCase());
+function showOwner(){const c=mailOwner($('#mailto').value.trim());$('#mailwho').textContent=c?'Customer: '+[c.name,c.phone].filter(Boolean).join(' · '):''}
+function askMail(d){
+  let box=$('#maildlg');if(!box){box=document.createElement('dialog');box.id='maildlg';document.body.append(box)}
+  const list=Object.values(data.customers).filter(c=>c.email).map(c=>`<option value="${esc(c.email)}">${esc([c.name,c.phone].filter(Boolean).join(' · '))}</option>`).join('');
+  box.innerHTML=`<b>Email the bill</b><label style="display:block;margin-top:8px">Customer email<input id="mailto" type="email" list="mails" maxlength="80" placeholder="Type an email or a name" value="${esc(d.mail)}" style="width:100%"></label><datalist id="mails">${list}</datalist><p id="mailwho" class="mut"></p><p id="mailerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="mailbill" data-phone="${esc(d.phone)}" data-subject="${esc(d.subject)}">OK</button><button data-a="mailcancel">Cancel</button></div>`;
+  box.showModal();showOwner();
+}
+document.addEventListener('input',e=>{if(e.target.id==='mailto')showOwner()});
 function showBill(o){
   /* no payment QR on a paid bill, so nobody pays twice */
   const qr=!o.paidAt&&cfg.upi?qrSvg(upiLink(totals(o).total,where(o))):'';
-  showText(billText(o),qr,o.paidAt?`<input id="mailto" type="email" placeholder="Customer email" aria-label="Customer email" value="${esc(o.email||data.customers['c'+o.phone]?.email||'')}"><button data-a="mailbill" data-id="${o.id}">Email bill</button>`:'',cfg.logo);
+  showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo);
 }
 async function complete(received){
   if(isWaiter())return;
@@ -3255,8 +3267,8 @@ function drawRequests(){
 function drawPos(){
   const o=order(),m=menu(),shown=m.filter(inView),cats=['All',...new Set(shown.map(x=>x.cat))];
   if(!cats.includes(cat))cat='All';
-  const gone=Object.values(data.soldout).filter(s=>s.status==='out').length;
-  $('#slotbar').innerHTML=[['now','Served now'],...slots().map(s=>[s.id,s.name]),['all','Full menu']].map(([id,n])=>`<button data-a="slot" data-id="${id}" class="${slotView===id?'on':''}">${esc(n)}</button>`).join('')+`<button id="avail" data-a="avail">Food availability${gone?' ('+gone+' out)':''}</button>`;
+  const gone=m.filter(isShort).length;
+  $('#slotbar').innerHTML=[['now','Served now'],...slots().map(s=>[s.id,s.name]),['all','Full menu']].map(([id,n])=>`<button data-a="slot" data-id="${id}" class="${slotView===id?'on':''}">${esc(n)}</button>`).join('')+`<button id="avail" data-a="slot" data-id="out" class="${slotView==='out'?'on':''}">Out of stock${gone?' ('+gone+')':''}</button>`;
   $('#cxl').hidden=!o.lines.length;
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
   drawRepeat(o);setv('#email',o.email||'');setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#packrow').hidden=isDine(o)||!packCharge();$('#pack').checked=!o.noPack;$('#packrow span').textContent='Add packing charge ₹'+packCharge();$('#phone').placeholder='Phone no.';setv('#disc',o.disc||0);
@@ -3266,7 +3278,8 @@ function drawPos(){
   const q=search.toLowerCase();
   $('#items').innerHTML=(q?m:shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>{
     const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
-    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${inTime(x)?'':`<small class="when">${esc(whenText(x))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
+    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${inTime(x)?'':`<small class="when">${esc(whenText(x))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
+  if(slotView==='out'&&!q&&!shown.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
@@ -3464,7 +3477,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.4';
+const APP_VERSION='5.5';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3552,9 +3565,12 @@ const actions={
     keep(o);$('#dlg').close();document.activeElement?.blur();$('#phone').value=phone;$('#customer').value=name;$('#email').value=email;say('Customer saved.');render()},
   savecust:()=>{const o=order();if(o.email&&!mailOk(o.email)){say('Check the email address.');return}
     if(!saveCustomer(o,0)){say('Enter a 10-digit mobile number first.');$('#phone').focus();return}say('Customer saved.');render()},
-  mailbill:(b,d)=>{const o=orderById(d.id),m=$('#mailto').value.trim();if(!mailOk(m)){say('Enter a valid email address.');$('#mailto').focus();return}
-    o.email=m;if(data.orders[o.id])put('orders',o);saveCustomer(o,0);
-    location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' bill '+o.no)+'&body='+encodeURIComponent(billText(o))},
+  mailask:(b,d)=>askMail(d),
+  mailcancel:()=>$('#maildlg').close(),
+  mailbill:(b,d)=>{const m=$('#mailto').value.trim();if(!mailOk(m)){$('#mailerr').textContent='Enter a valid email address.';return}
+    const c=phoneOk(d.phone)&&data.customers['c'+d.phone];if(c&&c.email!==m)put('customers',{...c,email:m});
+    const text=$('#dlg pre').textContent;$('#maildlg').close();
+    location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' '+d.subject)+'&body='+encodeURIComponent(text)},
   servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render()},
   yearly:async b=>{if(!db){say('Yearly figures need the Google Sheet connection.');return}
     b.disabled=true;b.textContent='Reading the Sheet…';
@@ -3565,7 +3581,7 @@ const actions={
     const date=findDate;b.disabled=true;b.textContent='Searching…';
     try{findList=await db.find(date);findFor=date}catch(e){b.disabled=false;b.textContent='Find';say('Could not search. Check that the new Code.gs is deployed.');return}
     b.blur();render()},
-  oldbill:(b,d)=>showText(oldBillText(findList[+d.i])),
+  oldbill:(b,d)=>{const x=findList[+d.i];showText(oldBillText(x),'',emailButton(x.phone,'','bill '+x.no))},
   ready:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true}:k);put('orders',o);render()},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},

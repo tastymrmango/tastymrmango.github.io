@@ -2727,7 +2727,43 @@ S18|Onion Bajji|40|Starter
 S19|Masala Vada (2 pcs)|40|Starter
 S20|Buttermilk|20|Beverage
 S21|Rava Kesari|50|Dessert
-S22|Payasam|60|Dessert`;
+S22|Payasam|60|Dessert
+S23|Mini Idli Sambar|60|Tiffin
+S24|Ghee Podi Idli|70|Tiffin
+S25|Rava Idli (2 pcs)|60|Tiffin
+S26|Sambar Vada (2 pcs)|60|Tiffin
+S27|Curd Vada (2 pcs)|60|Tiffin
+S28|Set Dosa|70|Tiffin
+S29|Podi Dosa|90|Tiffin
+S30|Onion Dosa|90|Tiffin
+S31|Mysore Masala Dosa|110|Tiffin
+S32|Paper Roast|100|Tiffin
+S33|Pesarattu|90|Tiffin
+S34|Adai Avial|90|Tiffin
+S35|Kal Dosa (2 pcs)|70|Tiffin
+S36|Kuzhi Paniyaram (6 pcs)|60|Tiffin
+S37|Puttu Kadala Curry|80|Tiffin
+S38|Kothu Parotta|110|Tiffin
+S39|Semiya Upma|50|Tiffin
+S40|Bisi Bele Bath|90|Rice
+S41|Coconut Rice|70|Rice
+S42|Vegetable Pulao|110|Rice
+S43|Mushroom Biryani|160|Rice
+S44|Mini Meals|100|Main course
+S45|Vegetable Kurma|100|Main course
+S46|Avial|80|Main course
+S47|Potato Bonda (2 pcs)|40|Starter
+S48|Mysore Bonda (4 pcs)|50|Starter
+S49|Banana Bajji|40|Starter
+S50|Chilli Bajji|40|Starter
+S51|Sundal|40|Starter
+S52|Badam Milk|50|Beverage
+S53|Rose Milk|50|Beverage
+S54|Sukku Coffee|30|Beverage
+S55|Sweet Pongal|60|Dessert
+S56|Carrot Halwa|80|Dessert
+S57|Mysore Pak (2 pcs)|60|Dessert
+S58|Semiya Payasam|60|Dessert`;
 const ICONS=['🍛','🍚','🥞','🥟','🍞','🧀','🥣','🍲','🥦','🍗','🍖','🐟','🥚','🍢','🍜','🥗','🍟','🥪','🍕','🍔','🌶','🍵','☕','🥛','🍋','🥤','🍹','🍮','🍨','🍰','🍴'];
 const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
 const BYCAT={'Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
@@ -3512,7 +3548,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='6.2';
+const APP_VERSION='6.3';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){

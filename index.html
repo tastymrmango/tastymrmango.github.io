@@ -33,7 +33,7 @@ function progress(label) {
 async function run(fn, ...args) {
   const act = fn === 'api' ? args[1] : fn;
   // background refreshes stay silent; the very first load does not
-  const quiet = ['people', 'brand', 'userList'].includes(act) || (act === 'state' && !String(args[2]).includes('"ver":""'));
+  const quiet = ['people', 'brand', 'userList', 'photos'].includes(act) || (act === 'state' && !String(args[2]).includes('"ver":""'));
   const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
   try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
@@ -165,6 +165,10 @@ button.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,
 input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
 #items .tile{font-weight:500;font-size:14px;overflow-wrap:break-word;word-break:normal;padding-left:6px;padding-right:8px;gap:6px}#items .tile b{font-weight:800}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#signface{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:-4px auto 16px}#signface[hidden]{display:none}
+.ava{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--acc);font-weight:800}
+nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;height:80px;font-size:32px}#switchlist{display:grid;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}#switchlist button{text-align:left;display:flex;align-items:center}
+.topclose{position:sticky;top:-8px;z-index:2;text-align:right;background:var(--card);padding:4px 0}label.btn,dialog label.btn{display:inline-flex;align-items:center;cursor:pointer;margin:0;min-height:40px;padding:6px 13px;border:1px solid var(--line);border-radius:12px;font-weight:600}#why2{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--card);color:inherit}
 #items .tile{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--veg);border-radius:12px;padding:8px}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}#items .tile.off{opacity:.55}
 .tacts{flex:1 0 100%;display:flex;gap:8px;justify-content:flex-end;align-items:center}.tacts button{min-height:36px;padding:4px 14px}.tacts b{min-width:22px;text-align:center}.when{display:block;font-size:12px;color:var(--mut)}
 #slotbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#slotbar button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}#avail{margin-left:auto}
@@ -2517,7 +2521,7 @@ window.appStore = async function () {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* stays signed in until the page closes */ } };
-  let token = get('hyvs_rs-token'), ver = '', writes = 0, busy = 0, role = null, who = '', asking = null, repinning = false;
+  let token = get('hyvs_rs-token'), ver = '', writes = 0, busy = 0, role = null, who = '', myId = '', pv = null, asking = null, repinning = false;
   const listeners = [];
   const status = t => { document.querySelector('#status').textContent = t; };
   /* a full-screen PIN box, so nothing is visible behind it */
@@ -2562,7 +2566,18 @@ window.appStore = async function () {
       // show the names remembered on this device, then fetch the current ones
       fill(cachedPeople());
       run('userList').then(l => { set('hyvs_rs-people', JSON.stringify(l)); fresh = true; fill(l); }).catch(() => { if (list.length === 1) list.options[0].text = 'Names not loaded, enter your PIN'; });
-      list.onchange = () => box.querySelector('#pinbox').focus();
+      // pictures remembered on this device after someone has signed in on it
+      const face = document.createElement('img');
+      face.id = 'signface'; face.alt = ''; face.hidden = true;
+      list.after(face);
+      const showFace = () => {
+        let p = {}; try { p = JSON.parse(get('hyvs_rs-photos') || '{}'); } catch (e) { p = {}; }
+        const src = p[list.value];
+        if (src) face.src = src;
+        face.hidden = !src;
+      };
+      showFace();
+      list.onchange = () => { showFace(); box.querySelector('#pinbox').focus(); };
       box.querySelector('form').onsubmit = e => {
         e.preventDefault();
         const pin = box.querySelector('#pinbox').value.trim();
@@ -2606,7 +2621,9 @@ window.appStore = async function () {
       if (!document.hidden) try {
         const before = writes, state = await api('state', { ver });
         /* skip an answer that may be older than our own latest change */
-        if (!state.same && before === writes) { ver = state.ver; role = state.role; who = state.name; listeners.forEach(f => f(state)); }
+        if (!state.same && before === writes) { ver = state.ver; role = state.role; who = state.name; myId = state.id || '';
+          if (state.pv && state.pv !== pv) api('photos').then(p => { pv = state.pv; set('hyvs_rs-photos', JSON.stringify(p)); dispatchEvent(new Event('photos')); }).catch(() => { ver = ''; });
+          listeners.forEach(f => f(state)); }
       } catch (e) { wait = e.status === 401 ? 2000 : 7000; }
       await nap(wait);
     }
@@ -2640,6 +2657,8 @@ window.appStore = async function () {
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
     role: () => role,
     who: () => who,
+    myId: () => myId,
+    photoSave: async (id, data) => { const r = await api('photosave', { id, data }); ver = ''; if (!r.error) { const p = JSON.parse(get('hyvs_rs-photos') || '{}'); if (data) p[id] = data; else delete p[id]; set('hyvs_rs-photos', JSON.stringify(p)); dispatchEvent(new Event('photos')); } return r; },
     staff: async (action, x) => {
       if (action === 'ownerpin') repinning = true;
       try { const r = await api(action || 'staff', x); if (r.token) { token = r.token; set('hyvs_rs-token', token); ver = ''; } return r; }
@@ -2767,14 +2786,41 @@ function clearStaffForm(){editStaff=null;delete form.sname;delete form.sphone;de
 function staffPanel(){
   if(!staff){loadStaff();return'<div class="panel gap" style="max-width:640px"><b>Staff and co-owners</b><p class="mut">Loading…</p></div>'}
   return`<div class="panel gap" style="max-width:640px"><b>Employees and chefs</b><p class="mut">Each person signs in with their own PIN. A chef sees only the kitchen. Once you add a cashier, the shared cashier PIN stops working.</p>
-  <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Mobile</th><th></th></tr>${staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' <span class="neg">(blocked)</span>'}</td><td>${roleName[s.role]}</td><td>${esc(s.phone)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-a="sedit" data-id="${s.id}">Edit</button><button data-a="sblock" data-id="${s.id}">${s.active?'Block':'Allow'}</button><button data-a="sdel" data-id="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nobody added yet.</td></tr>'}</table></div>
+  <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Mobile</th><th></th></tr>${staff.map(s=>`<tr><td>${avatar(s.id,s.name)}${esc(s.name)}${s.active?'':' <span class="neg">(blocked)</span>'}</td><td>${roleName[s.role]}</td><td>${esc(s.phone)}</td><td><div class="row" style="flex-wrap:wrap;gap:6px;min-width:200px"><button data-a="sedit" data-id="${s.id}">Edit</button><button data-a="sblock" data-id="${s.id}">${s.active?'Block':'Allow'}</button><button data-a="sdel" data-id="${s.id}">Remove</button>${s.id==='saving'?'':photoButtons(s.id)}</div></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nobody added yet.</td></tr>'}</table></div>
   <div class="form gap">${field('sname','Name')}<label>Role<select id="srole" data-f="srole">${['cashier','chef','waiter','cleaner','coowner'].map(r=>`<option value="${r}" ${val('srole')===r?'selected':''}>${roleName[r]}</option>`).join('')}</select></label>${field('sphone','Mobile (optional)','tel','maxlength="15"')}${field('spin',editStaff?'New PIN (empty keeps it)':'PIN (6 to 20 letters or numbers)','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}<button data-a="ssave" class="pri">${editStaff?'Save changes':'Add person'}</button>${editStaff?'<button data-a="scancel">Cancel</button>':''}</div></div>
-  <div class="panel gap" style="max-width:640px"><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 20 letters or numbers)','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}${field('opin2','Type it again','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}<button class="pri" data-a="opin">Save new PIN</button></div><p id="pinnote" class="${pinGood?'ok':'wait'}" role="status">${esc(pinNote)}</p></div>`;
+  <div class="panel gap" style="max-width:640px"><b>Owner photo</b><div class="row gap" style="align-items:center">${avatar('owner','Owner',true)}${photoButtons('owner')}</div><hr><b>Change my owner PIN</b><div class="form gap">${field('opin','New PIN (6 to 20 letters or numbers)','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}${field('opin2','Type it again','password','autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="new-password"')}<button class="pri" data-a="opin">Save new PIN</button></div><p id="pinnote" class="${pinGood?'ok':'wait'}" role="status">${esc(pinNote)}</p></div>`;
 }
+/* profile pictures */
+let photos={};
+const loadPhotos=()=>{try{photos=JSON.parse(localStorage.getItem('hyvs_rs-photos')||'{}')}catch(e){photos={}}};
+loadPhotos();
+addEventListener('photos',()=>{loadPhotos();render()});
+const avatar=(id,name,big)=>photos[id]?`<img class="ava ${big?'big':''}" src="${esc(photos[id])}" alt="">`:`<span class="ava ${big?'big':''}" aria-hidden="true">${esc((name||'?').charAt(0).toUpperCase())}</span>`;
+const photoButtons=(id)=>window.AndroidBridge?'<small class="mut">Add photos from the website.</small>':`<label class="btn">${photos[id]?'Change photo':'Add photo'}<input type="file" accept="image/png,image/jpeg" data-photo="${esc(id)}" hidden></label>${photos[id]?`<button data-a="nophoto" data-id="${esc(id)}">Remove photo</button>`:''}`;
+/* crop to a square and shrink, so it stays quick to load */
+function savePhoto(id,file){
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('That file is not a picture. Choose a PNG or JPG.')};
+  img.onload=async()=>{
+    const side=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=160;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,160,160);
+    x.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,160,160);
+    URL.revokeObjectURL(url);
+    await sendPhoto(id,c.toDataURL('image/jpeg',.82));
+  };
+  img.src=url;
+}
+async function sendPhoto(id,data){
+  try{const r=await db.photoSave(id,data);if(r.error){toast(r.error);return}toast(data?'Photo saved.':'Photo removed.')}
+  catch(e){toast('Could not save the photo. Check the connection and that the new Code.gs is deployed.');return}
+  if($('#dlg').open&&$('#switchlist'))$('#dlg').close();
+  document.activeElement?.blur();render();
+}
+document.addEventListener('change',e=>{const x=e.target;if(x.dataset.photo&&x.files[0]){savePhoto(x.dataset.photo,x.files[0]);x.value=''}});
 /* who is signed in, at the top right */
 function drawUser(){
   const b=$('#user'),r=serverRole();b.hidden=!r;
-  if(r)b.textContent='👤 '+(db.who()===roleName[r]?db.who():db.who()+' · '+roleName[r])+' ▾';
+  if(r){const h=avatar(db.myId?.(),db.who())+esc(db.who()===roleName[r]?db.who():db.who()+' · '+roleName[r])+' ▾';if(b.dataset.h!==h)b.innerHTML=b.dataset.h=h}
 }
 
 /* ---------- storage ---------- */
@@ -3014,6 +3060,10 @@ function sendKitchen(o,show){
 }
 const where=o=>(o.type||'Dine-in')==='Dine-in'?'Table '+(o.table||'?'):o.type+(o.table?' '+o.table:'');
 const isDine=o=>(o.type||'Dine-in')==='Dine-in';
+const tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+/* set once every kitchen ticket on the order has been marked served */
+const servedAt=o=>o.kots?.length&&o.kots.every(k=>k.servedAt)?Math.max(...o.kots.map(k=>k.servedAt)):0;
+const timesHtml=o=>`<small class="mut">${o.at?'Ordered '+tm(o.at)+'<br>':''}${servedAt(o)?'Served '+tm(servedAt(o)):'Served: not marked'}<br>Paid ${tm(o.paidAt)}</small>`;
 const kotText=(o,k)=>['KITCHEN ORDER  '+new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),isDine(o)?'DINE-IN':'*** '+o.type.toUpperCase()+' - PACK ***',where(o),'-'.repeat(32),...k.items.map(i=>i.qty>0?i.qty+' x '+i.name:'CANCEL '+-i.qty+' x '+i.name),...(k.note?['Note: '+k.note]:[])].join('\n');
 
 /* ---------- bill, QR and printing ---------- */
@@ -3023,7 +3073,7 @@ function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
     ...(o.cancelled?['*** CANCELLED ***']:[]),...(o.id?['Order: '+orderRef(o)]:[]),
-    r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),where(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
+    r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),...(o.at?[r('Ordered',tm(o.at))]:[]),...(servedAt(o)?[r('Served',tm(servedAt(o)))]:[]),...(o.paidAt?[r('Paid',tm(o.paidAt))]:[]),where(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
     ...o.lines.flatMap(l=>[l.name,r('  '+l.qty+' x '+l.price.toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
     r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
@@ -3048,7 +3098,7 @@ function custFill(phone){
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
 function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
 function showText(text,qr='',extra='',logo=''){
-  dialog(`${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
+  dialog(`<div class="topclose"><button data-a="closedlg">✕ Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<pre></pre>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}<div class="row"><button data-a="print" class="pri">Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>`);
   $('#dlg pre').textContent=text;
 }
 // the owner's bill code, or else made from the restaurant name: "Tasty Mango" gives TM
@@ -3088,7 +3138,7 @@ function saveCustomer(o,visit){
   put('customers',{...old,id:'c'+o.phone,phone:o.phone,name:o.customer||old.name||'',email:o.email||old.email||'',offers:!!(o.offers||old.offers),visits:Math.max((old.visits||0)+visit,pastVisits(o.phone)),at:Date.now()});
   return true;
 }
-const askWhy=(l,i)=>dialog(`<b>Why is ${esc(l.name)} complimentary?</b><div class="gap"><select id="why" aria-label="Reason">${['Delayed service','Food quality issue','Wrong dish served','Regular guest','Birthday or celebration',"Owner's guest",'Staff meal','Other'].map(r=>`<option>${esc(r)}</option>`).join('')}</select></div><div class="row gap"><button class="pri" data-a="compok" data-i="${i}">Mark complimentary</button><button data-a="closedlg">Cancel</button></div>`);
+const askWhy=(l,i)=>dialog(`<b>Why is ${esc(l.name)} complimentary?</b><div class="gap"><select id="why" aria-label="Reason">${['Delayed service','Food quality issue','Wrong dish served','Regular guest','Birthday or celebration',"Owner's guest",'Staff meal','Other'].map(r=>`<option>${esc(r)}</option>`).join('')}</select></div><label for="why2">Comment (required)</label><textarea id="why2" rows="2" maxlength="120" placeholder="Say what happened"></textarea><p id="whyerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="compok" data-i="${i}">Mark complimentary</button><button data-a="closedlg">Cancel</button></div>`);
 function paintPhone(repeat){
   const el=$('#phone'),v=el.value.trim();
   el.style.cssText=v&&!phoneOk(v)?'color:#c62828;border:2px solid #c62828':repeat?'border:2px solid var(--acc);background:var(--soft)':'';
@@ -3229,7 +3279,7 @@ function kitchenStatus(o,changes){
   if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
   else if(sent.length){
     cls='sent';
-    text=sent.every(k=>k.servedAt)?'✓ Served':sent.every(k=>k.done)?'✓ Ready to serve':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
+    text=sent.every(k=>k.servedAt)?'✓ Served at '+tm(servedAt(o)):sent.every(k=>k.done)?'✓ Ready to serve':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
   }
   s.textContent=text;s.className=cls;
   $('#sbtn').hidden=isChef()||!sent.some(k=>!k.servedAt);
@@ -3254,7 +3304,7 @@ function findPanel(){
   const q=findText.trim().toLowerCase(),hits=(findList||[]).map((b,i)=>({b,i})).filter(({b})=>!q||[b.no,b.phone,b.customer,b.table].join(' ').toLowerCase().includes(q));
   return `<div class="panel"><b>Find a past bill</b><div class="row gap" style="flex-wrap:wrap"><input id="fdate" type="date" aria-label="Bill date" max="${ymd(Date.now())}" value="${findDate}"><input id="ftext" placeholder="Bill no, phone, name or table" aria-label="Narrow down" value="${esc(findText)}"><button class="pri" data-a="findbills">Find</button></div>${findList===null?'':hits.length?`<p class="mut">${hits.length} bill${hits.length>1?'s':''} on ${esc(findFor)}</p><div style="display:grid;gap:6px">${hits.map(({b,i})=>`<button data-a="oldbill" data-i="${i}">${esc(b.no)} · ${esc(b.time)} · ₹${b.total.toFixed(2)}${b.status==='Cancelled'?' · Cancelled':''}</button>`).join('')}</div>`:`<p class="mut">No bills found on ${esc(findFor)}.</p>`}</div>`;
 }
-const oldBillText=b=>[cfg.hotel||'HYVS_RS',cfg.address||'',cfg.gstin?'GSTIN: '+cfg.gstin:'','DUPLICATE COPY'+(b.status==='Cancelled'?' - CANCELLED':''),'Bill: '+b.no,'Date: '+findFor+' '+b.time,b.type+(b.table?' · '+b.table:''),b.customer||b.phone?'Customer: '+[b.customer,b.phone].filter(Boolean).join(' '):'','--------------------------------',
+const oldBillText=b=>[cfg.hotel||'HYVS_RS',cfg.address||'',cfg.gstin?'GSTIN: '+cfg.gstin:'','DUPLICATE COPY'+(b.status==='Cancelled'?' - CANCELLED':''),'Bill: '+b.no,'Date: '+findFor,b.served?'Served: '+b.served:'','Paid: '+b.time,b.type+(b.table?' · '+b.table:''),b.customer||b.phone?'Customer: '+[b.customer,b.phone].filter(Boolean).join(' '):'','--------------------------------',
   ...b.items.replace(/\(complimentary[^)]*\)/g,'(complimentary)').split('; '),'--------------------------------','Subtotal: ₹'+b.sub.toFixed(2),b.disc?'Discount: ₹'+b.disc.toFixed(2):'','CGST: ₹'+b.cgst.toFixed(2),'SGST: ₹'+b.sgst.toFixed(2),'TOTAL: ₹'+b.total.toFixed(2),'Paid by: '+b.pay].filter(Boolean).join('\n');
 document.addEventListener('input',e=>{if(e.target.id==='fdate')findDate=e.target.value;else if(e.target.id==='ftext')findText=e.target.value});
 function drawBills(){
@@ -3263,7 +3313,7 @@ function drawBills(){
   const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
   const dead=voided().sort((a,b)=>b.void.at-a.void.at);
   const deadTable=dead.length?`<div class="panel scroll"><b>Cancelled orders (last 7 days)</b><table><tr><th>Order</th><th>Cancelled</th><th>Where</th><th>By</th><th>Reason</th></tr>${dead.map(o=>`<tr><td>${orderRef(o)}</td><td>${clock(o.void.at)}</td><td>${esc(where(o))}</td><td>${esc(o.void.by||'')}</td><td>${esc(o.void.reason||'')}</td></tr>`).join('')}</table></div>`:'';
-  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(o.table||o.type||'Dine-in')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
+  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(o.table||o.type||'Dine-in')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}<br>${timesHtml(o)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
 }
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
@@ -3402,7 +3452,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3434,7 +3484,7 @@ function exportFile(kind){
   const from=val('from')||ymd(Date.now()).slice(0,8)+'01',to=val('to')||ymd(Date.now());
   const list=paid().filter(o=>ymd(o.paidAt)>=from&&ymd(o.paidAt)<=to).reverse(),r=p=>(p/100).toFixed(2);
   if(kind==='backup'){saveFile('hyvs_rs-backup-'+ymd(Date.now())+'.json',JSON.stringify({cfg,...data,orders:{...history,...data.orders}},null,1));return}
-  if(kind==='csv'){saveFile(`sales-${from}-to-${to}.csv`,csv([['Bill','Date','Type','Table','Payment','Items','Subtotal','Discount','Taxable','CGST','SGST','Total','Status','Delivery address'],...list.map(o=>{const t=totals(o);return[o.no,ymd(o.paidAt),o.type||'Dine-in',o.table,o.pay,o.lines.map(l=>l.qty+' x '+l.name+(l.comp?' (complimentary'+(l.why?': '+l.why:'')+')':'')).join('; '),r(t.sub),r(t.disc),r(t.tax),r(t.half),r(t.half),r(t.total),o.cancelled?'Cancelled':'Paid',o.type==='Delivery'?o.address||'':'']})]));return}
+  if(kind==='csv'){saveFile(`sales-${from}-to-${to}.csv`,csv([['Bill','Date','Type','Table','Payment','Items','Subtotal','Discount','Taxable','CGST','SGST','Total','Status','Delivery address','Ordered','Served','Paid at'],...list.map(o=>{const t=totals(o);return[o.no,ymd(o.paidAt),o.type||'Dine-in',o.table,o.pay,o.lines.map(l=>l.qty+' x '+l.name+(l.comp?' (complimentary'+(l.why?': '+l.why:'')+')':'')).join('; '),r(t.sub),r(t.disc),r(t.tax),r(t.half),r(t.half),r(t.total),o.cancelled?'Cancelled':'Paid',o.type==='Delivery'?o.address||'':'',o.at?tm(o.at):'',servedAt(o)?tm(servedAt(o)):'',tm(o.paidAt)]})]));return}
   const days={};list.filter(o=>!o.cancelled).forEach(o=>{const t=totals(o),k=ymd(o.paidAt)+'|'+t.rate,d=days[k]||(days[k]={n:0,tax:0,half:0,total:0});d.n++;d.tax+=t.tax;d.half+=t.half;d.total+=t.total});
   saveFile(`gst-${from}-to-${to}.csv`,csv([['Date','SAC','GST %','Bills','Taxable value','CGST','SGST','Invoice total'],...Object.entries(days).map(([k,d])=>[k.split('|')[0],'996331',k.split('|')[1],d.n,r(d.tax),r(d.half),r(d.half),r(d.total)]),[],['Cancelled bills',list.filter(o=>o.cancelled).map(o=>o.no).join(' ')]]));
 }
@@ -3475,7 +3525,9 @@ const actions={
   share:()=>{const n=Math.min(20,Math.max(2,Math.floor(+$('#ways').value)||2)),t=totals(order()).total,each=Math.floor(t/n),last=t-each*(n-1);
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},
   served:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render()},
-  compok:(b,d)=>{const o=order(),l=o.lines[+d.i];if(l){l.comp=true;l.why=$('#why').value;keep(o)}$('#dlg').close();render()},
+  compok:(b,d)=>{const note=$('#why2').value.trim();
+    if(note.length<3){$('#whyerr').textContent='Write a comment before marking it complimentary.';$('#why2').focus();return}
+    const o=order(),l=o.lines[+d.i];if(l){l.comp=true;l.why=$('#why').value+': '+note;keep(o)}$('#dlg').close();document.activeElement?.blur();render()},
   custlook:()=>{const phone=$('#phone').value.trim();
     dialog(`<b>Customer</b><p id="cstat" class="mut" role="status"></p><div style="display:grid;gap:8px"><label>Phone<input id="cphone" inputmode="numeric" maxlength="10" value="${esc(phone)}"></label><label>First name<input id="cfirst" maxlength="40"></label><label>Last name<input id="clast" maxlength="40"></label><label>Email<input id="cmail" type="email" maxlength="80"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="coffer" style="width:auto"> Agrees to get offers</label><p id="cerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="custsave">Save and use</button><button data-a="closedlg">Cancel</button></div></div>`);
     custFill(phone)},
@@ -3538,9 +3590,11 @@ const actions={
   switch:()=>db.switchUser(),
   user:async()=>{
     const others=(await db.userChoices()).filter(p=>p.name!==db.who());
-    dialog(`<b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><label>Switch to<select id="switchto"><option value="">Select a name</option>${others.map(p=>`<option value="${esc(p.id)}">${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</option>`).join('')}</select></label><div class="row gap"><button class="pri" data-a="switchto">Switch user</button><button data-a="closedlg">Close</button></div>`);
+    const me=db.myId();
+    dialog(`<div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><button data-a="closedlg">Close</button>`);
   },
-  switchto:()=>db.switchUser($('#switchto').value),
+  switchto:(b,d)=>db.switchUser(d.id),
+  nophoto:(b,d)=>sendPhoto(d.id,''),
   nologo:()=>{if(!isOwner())return;cfg.logo='';saveCfg();showName();document.activeElement.blur();render()},
   ssave:async()=>{
     if(savingStaff){say('Still saving the last person.');return}

@@ -169,8 +169,10 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft
 .ava{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--acc);font-weight:800}
 nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;height:80px;font-size:32px}#switchlist{display:grid;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}#switchlist button{text-align:left;display:flex;align-items:center}
 .topclose{position:sticky;top:-8px;z-index:2;text-align:right;background:var(--card);padding:4px 0}label.btn,dialog label.btn{display:inline-flex;align-items:center;cursor:pointer;margin:0;min-height:40px;padding:6px 13px;border:1px solid var(--line);border-radius:12px;font-weight:600}#why2{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--card);color:inherit}
-#items .tile{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--veg);border-radius:12px;padding:8px}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}#items .tile.off{opacity:.55}
+#items .tile{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--veg);border-radius:12px;padding:8px}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}#items .tile.off .pic,#items .tile.off .nm,#items .tile.off>b{opacity:.5}
 .tacts{flex:1 0 100%;display:flex;gap:8px;justify-content:flex-end;align-items:center}.tacts button{min-height:36px;padding:4px 14px}.tacts b{min-width:22px;text-align:center}.when{display:block;font-size:12px;color:var(--mut)}
+#items .tacts{flex-wrap:wrap;row-gap:6px}#items .tacts .oos{margin-right:auto;min-height:36px;padding:4px 9px;font-size:12.5px;color:var(--non);border-color:var(--line);white-space:nowrap}
+@media(max-width:560px){#items .tacts{gap:5px}#items .tacts button{padding:4px 8px}#items .tacts .oos{font-size:11.5px;padding:4px 6px}}
 #slotbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#slotbar button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}#avail{margin-left:auto}
 #alerts .note{margin-bottom:8px}#alerts select,#availlist select{width:auto}#availlist{max-height:55vh;overflow:auto;min-width:min(520px,80vw)}#availlist .row{padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
 button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-align:center}.mt td:first-child{text-align:left}.mt input[type=checkbox]{width:22px;height:22px}.voided{border:3px solid var(--non)}
@@ -2911,6 +2913,13 @@ const clock=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',h
 const dueList=()=>Object.values(data.soldout).filter(s=>s.status==='out'&&s.remindAt&&s.remindAt<=Date.now());
 /* the snooze time picked for a dish, kept while the screen refreshes */
 const picks={};
+/* the button on the dish itself: cashier and owner act at once, a waiter asks */
+function outButton(m){
+  const s=soldRec(m.code),code=esc(m.code),name=esc(m.name);
+  const button=(a,text)=>`<button class="oos" data-a="${a}" data-code="${code}" aria-label="${text}: ${name}">${text}</button>`;
+  if(canApprove())return s?.status==='out'?button('backin','Back in stock'):button('outok','Out of stock');
+  return s?`<button class="oos" disabled>${s.status==='out'?'Out of stock':'Waiting'}</button>`:button('outask','Out of stock');
+}
 document.addEventListener('change',e=>{if(e.target.id.startsWith('rm_'))picks[e.target.id]=e.target.value});
 const remindPick=c=>`<label>Remind me again <select id="rm_${soldId(c)}">${[['30','in 30 minutes'],['60','in 1 hour'],['120','in 2 hours'],['240','in 4 hours'],['tom','tomorrow 7 am']].map(([v,t])=>`<option value="${v}" ${v===(picks['rm_'+soldId(c)]||'60')?'selected':''}>${t}</option>`).join('')}</select></label>`;
 function remindAt(v){
@@ -3257,7 +3266,7 @@ function drawPos(){
   const q=search.toLowerCase();
   $('#items').innerHTML=(q?m:shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>{
     const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
-    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${inTime(x)?'':`<small class="when">${esc(whenText(x))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
+    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${inTime(x)?'':`<small class="when">${esc(whenText(x))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
@@ -3455,7 +3464,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.3';
+const APP_VERSION='5.4';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){

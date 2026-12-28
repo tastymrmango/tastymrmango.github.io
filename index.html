@@ -3526,23 +3526,46 @@ document.addEventListener('change',e=>{
   const x=e.target;if(x.id==='yrtype')yearFY=x.value==='fy';else if(x.id==='yrmetric')yearMetric=x.value;else return;
   x.blur();render();
 });
+/* ---------- detailed reports, from the recent bills kept in the app ---------- */
+let repDays=7;
+function moreReports(list){
+  const from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-repDays+1);
+  const bills=list.filter(o=>o.paidAt>=+from),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const table=(title,head,rows,note='')=>`<div class="panel gap"><h3>${title}</h3>${note?`<p class="mut">${note}</p>`:''}<div class="scroll"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" class="mut">No data for this period.</td></tr>`}</table></div></div>`;
+  const waiters={},slow={};
+  all().filter(o=>!o.void&&!o.cancelled).forEach(o=>(o.kots||[]).filter(k=>k.servedAt>=+from).forEach(k=>{
+    const t=(k.servedAt-k.at)/6e4,w=waiters[k.servedBy]||(waiters[k.servedBy]={t:[],orders:new Set(),days:new Set()});
+    w.t.push(t);w.orders.add(o.id);w.days.add(ymd(k.servedAt));
+    k.items.filter(i=>i.qty>0).forEach(i=>(slow[i.name]||(slow[i.name]=[])).push(t))}));
+  const dish={},cat={},hour={};
+  bills.forEach(o=>{const h=new Date(o.paidAt).getHours(),b=hour[h]||(hour[h]={n:0,v:0});b.n++;b.v+=totals(o).total;
+    o.lines.filter(l=>l.code!=='PACK').forEach(l=>{const d=dish[l.name]||(dish[l.name]={q:0,v:0});d.q+=l.qty;d.v+=l.comp?0:l.qty*l.price;
+      const c=menu().find(m=>m.code===l.code)?.cat||'Other';cat[c]=(cat[c]||0)+l.qty})});
+  const dates=[...Array(Math.min(repDays,7))].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d}).reverse();
+  const groc=Object.values(data.stock).map(x=>{const per=dates.map(d=>num(bills.filter(o=>ymd(o.paidAt)===ymd(d)).reduce((a,o)=>a+(o.used?.[x.id]||0),0))),
+    total=num(per.reduce((a,b)=>a+b,0)),active=per.filter(Boolean).length,day=active?total/active:0;return{x,per,total,day}}).filter(g=>g.total).sort((a,b)=>b.day-a.day);
+  const ranked=Object.entries(dish).sort((a,b)=>b[1].q-a[1].q);
+  return `<div class="row gap"><label>Report period <select id="repdays"><option value="1" ${repDays===1?'selected':''}>Today</option><option value="7" ${repDays===7?'selected':''}>Last 7 days</option></select></label></div>`+
+  table('Waiter performance',['Waiter','Orders','Servings','Per day','Avg min','Fastest','Slowest','Within 15 min'],Object.entries(waiters).sort((a,b)=>b[1].t.length-a[1].t.length).map(([n,w])=>[n,w.orders.size,w.t.length,(w.t.length/w.days.size).toFixed(1),avg(w.t).toFixed(1),Math.round(Math.min(...w.t)),Math.round(Math.max(...w.t)),Math.round(w.t.filter(t=>t<=15).length/w.t.length*100)+'%']),'Time is from sending to the kitchen until marked Served.')+
+  table('Slowest dishes to reach the table',['Dish','Avg min','Times'],Object.entries(slow).map(([n,t])=>[n,avg(t).toFixed(1),t.length]).sort((a,b)=>b[1]-a[1]).slice(0,10))+
+  table('Most eaten',['Dish','Plates','Amount'],ranked.slice(0,10).map(([n,d])=>[n,d.q,rs(Math.round(d.v*100))]))+
+  table('Not ordered in this period',['Dish'],menu().filter(m=>!dish[m.name]).map(m=>[m.name]).slice(0,15))+
+  table('By category',['Category','Plates'],Object.entries(cat).sort((a,b)=>b[1]-a[1]))+
+  table('Busy hours',['Hour','Bills','Sales'],Object.keys(hour).map(Number).sort((a,b)=>a-b).map(h=>[h+':00',hour[h].n,rs(hour[h].v)]))+
+  table('Grocery consumption',['Item',...dates.map(d=>d.getDate()+'/'+(d.getMonth()+1)),'Total','Days left'],groc.map(g=>[g.x.name+' ('+g.x.unit+')',...g.per,g.total,Math.max(0,Math.floor(onHand(g.x)/g.day))]),'Days left uses the average of the days on which the item was used.');
+}
+document.addEventListener('change',e=>{if(e.target.id==='repdays'){repDays=+e.target.value;e.target.blur();render()}});
 function drawDash(){
   const list=sample?sampleBills():sales(),now=new Date(),v=o=>totals(o).total,sum=a=>a.reduce((s,o)=>s+v(o),0);
   const same=(a,b)=>ymd(a)===ymd(b);
   const today=list.filter(o=>same(o.paidAt,now)),month=list.filter(o=>ymd(o.paidAt).slice(0,7)===ymd(now).slice(0,7));
   const months=[...Array(12)].map((_,i)=>[new Date(2000,i,1).toLocaleString('en-IN',{month:'short'}),sum(list.filter(o=>{const d=new Date(o.paidAt);return d.getMonth()===i&&d.getFullYear()===now.getFullYear()}))]);
   const days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return[d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),sum(list.filter(o=>same(o.paidAt,d)))]});
-  const sold={};list.forEach(o=>o.lines.forEach(l=>sold[l.name]=(sold[l.name]||0)+l.qty));
-  const by={},perDay={};
-  all().flatMap(o=>o.kots||[]).filter(k=>k.servedAt).forEach(k=>{const n=k.servedBy,t=(k.servedAt-k.at)/6e4,w=by[n]||(by[n]={n:0,t:0,max:0}),day=ymd(k.servedAt),d=perDay[day]||(perDay[day]={});w.n++;w.t+=t;w.max=Math.max(w.max,t);d[n]=(d[n]||0)+1});
-  const table=(head,rows)=>`<div class="scroll"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" class="mut">Nothing marked served yet.</td></tr>`}</table></div>`;
-  const perf=`<div class="panel"><h3>Waiter performance</h3>${table(['Served by','Orders','Avg min','Slowest min'],Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([n,w])=>[n,w.n,(w.t/w.n).toFixed(1),Math.round(w.max)]))}<h3>Most delivered each day</h3>${table(['Date','Served by','Orders'],Object.keys(perDay).sort().reverse().slice(0,30).map(day=>{const c=perDay[day],m=Math.max(...Object.values(c));return[day,Object.keys(c).filter(n=>c[n]===m).join(', '),m]}))}</div>`;
-  const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]).slice(0,8),m1=ymd(now).slice(0,8)+'01';
+  const m1=ymd(now).slice(0,8)+'01';
   $('#page').innerHTML=(isOwner()?`<div class="panel"><b>Download for your accountant</b><div class="form gap">${field('from','From','date').replace('value=""',`value="${m1}"`)}${field('to','To','date').replace('value=""',`value="${ymd(now)}"`)}<button data-a="csv">Sales report</button><button data-a="gst">GST report</button><button data-a="backup">Full backup</button></div></div>`:'')+
   `<div class="row gap"><button id="sample">${sample?'Show my real sales':'Preview with sample data'}</button>${sample?'<b>SAMPLE FIGURES, not your sales</b>':''}</div>
   <div class="panel cards gap">${[['Sales today',rs(sum(today))],['Bills today',today.length],['Sales this month',rs(sum(month))],['Menu items',cfg.menu.length]].map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>
-  ${isOwner()?yearPanel():''}${perf}<div class="charts"><div class="panel"><h3>Best sellers</h3><table><tr><th>Dish</th><th>Sold</th></tr>${top.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">No sales yet.</td></tr>'}</table></div>
-  <div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
+  ${isOwner()?yearPanel():''}${moreReports(list)}<div class="charts"><div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
   <div class="charts"><div class="panel"><h3>Last 30 days</h3>${bars(days)}</div><div class="panel"><h3>Month by month, ${now.getFullYear()}</h3>${bars(months)}</div></div>`;
 }
 let setupDraft={},setupState='',pinNote='',pinGood=false;
@@ -3578,7 +3601,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='6.5';
+const APP_VERSION='6.6';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){

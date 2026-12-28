@@ -79,7 +79,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 .shelf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 #cats{display:flex;flex-direction:column;gap:2px}#cats button{display:flex;justify-content:space-between;gap:6px;border:0;background:none;text-align:left;border-left:3px solid transparent;border-radius:0}#cats button.on{border-left-color:var(--acc);background:var(--soft);font-weight:700}
 #items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-#items button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:54px;border-left:5px solid var(--veg)}#items button.n{border-left-color:var(--non)}#items button.on{background:var(--soft)}
+#items .tile{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:54px;border-left:5px solid var(--veg)}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.cards b{display:block;font-size:26px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px}.charts h3{margin:0 0 8px;font-size:15px}.charts svg{width:100%;height:auto;display:block}.charts text{fill:var(--mut);font-size:11px}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
@@ -89,7 +89,7 @@ pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10p
 @media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}.pos>.menu{order:-1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
 @media(max-width:560px){.shelf{grid-template-columns:minmax(0,1fr)}#cats{flex-direction:row;overflow-x:auto}#cats button{flex:none}#items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .pic{font-style:normal;font-size:26px;line-height:1;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:hsl(var(--h) 80% 55% / .16)}
-#items button .nm{flex:1;min-width:0}
+#items .tile .nm{flex:1;min-width:0}
 .mcat{margin:18px 0 8px;font:700 17px Georgia,serif;border-bottom:2px solid var(--soft);padding-bottom:4px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .dish{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 2px 8px #0000000d}
@@ -104,9 +104,9 @@ pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10p
 .gap{margin-top:12px}.neg{color:var(--non);font-weight:700}textarea{width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
 input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 13px;color:inherit;text-decoration:none}
 .tq{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-#items button .nm{overflow-wrap:break-word}
+#items .tile .nm{overflow-wrap:break-word}
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
-@media(max-width:560px){#items button{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items button{font-size:14px}}
+@media(max-width:560px){#items .tile{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items .tile{font-size:14px}}
 #kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
 #misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 8px;margin:0}#xbox .ln input.nm{flex:1;width:0;min-width:0;padding:6px 8px}#xqty{min-width:22px;text-align:center}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
@@ -151,7 +151,7 @@ pre{font-size:14px;color:var(--fg)}
 .charts text{font-size:13px;fill:var(--fg)}
 #tip{font-size:14px}
 dialog{font-size:17px}dialog label{display:block}dialog select,dialog input:not([type=checkbox]):not([type=radio]){margin-top:4px;min-height:44px}
-@media(max-width:560px){#items button{font-size:15px}}
+@media(max-width:560px){#items .tile{font-size:15px}}
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}}
 
 /* softer look: friendlier type, warm paper background, gentle depth */
@@ -163,14 +163,20 @@ button,input,select{border-radius:12px}button{font-weight:600;transition:transfo
 button.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.06));box-shadow:0 3px 10px rgba(80,30,0,.18)}
 .panel{border-radius:16px;box-shadow:var(--shadow)}.panel h3,.panel>b{letter-spacing:-.01em}.ticket{border-top-width:4px}
 input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
-#items button{font-weight:500;font-size:14px;overflow-wrap:break-word;word-break:normal;padding-left:6px;padding-right:8px;gap:6px}#items button b{font-weight:800}
+#items .tile{font-weight:500;font-size:14px;overflow-wrap:break-word;word-break:normal;padding-left:6px;padding-right:8px;gap:6px}#items .tile b{font-weight:800}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#items .tile{flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--veg);border-radius:12px;padding:8px}#items .tile.n{border-left-color:var(--non)}#items .tile.on{background:var(--soft)}#items .tile.off{opacity:.55}
+.tacts{flex:1 0 100%;display:flex;gap:8px;justify-content:flex-end;align-items:center}.tacts button{min-height:36px;padding:4px 14px}.tacts b{min-width:22px;text-align:center}.when{display:block;font-size:12px;color:var(--mut)}
+#slotbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#slotbar button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}#avail{margin-left:auto}
+#alerts .note{margin-bottom:8px}#alerts select,#availlist select{width:auto}#availlist{max-height:55vh;overflow:auto;min-width:min(520px,80vw)}#availlist .row{padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-align:center}.mt td:first-child{text-align:left}.mt input[type=checkbox]{width:22px;height:22px}.voided{border:3px solid var(--non)}
 </style>
 </head>
 <body>
 <div id="app">
 <nav><img id="logo" alt="" hidden><h1 id="hotel"></h1><script>try{const n=localStorage.getItem("hyvs_rs-name");if(n)document.title=document.getElementById("hotel").textContent=n;const l=localStorage.getItem("hyvs_rs-logo");if(l){const i=document.getElementById("logo");i.src=l;i.hidden=false}}catch(e){}</script><button id="user" data-a="user" hidden></button><div class="tabs"><button data-tab="pos" class="on">New order</button><button data-tab="kitchen">Kitchen</button><button data-tab="bills">Bill history</button><button data-tab="menu">Menu card</button><button data-tab="stock">Stock</button><button data-tab="close">Day close</button><button data-tab="exp">Expenses</button><button data-tab="cust">Customers</button><button data-tab="dash">Reports</button><button data-tab="set">Setup</button></div></nav>
 <div class="body"><div id="status">Loading saved data…</div>
+<div id="alerts"></div>
 <section id="pos">
 <div id="requests"></div>
 <div class="pos">
@@ -192,10 +198,10 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft
 <label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
 <div class="acts"><button data-a="preview">Show bill / QR</button></div>
-<button id="done" class="pri">Settle bill (F12)</button><button id="hold">Save and start next order</button>
+<button id="done" class="pri">Settle bill (F12)</button><button id="hold">Save and start next order</button><button id="cxl" data-a="cancelorder" hidden>Cancel order</button>
 </div>
 <div class="menu">
-<input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
+<input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div id="slotbar"></div><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
 </div>
 <button id="jump" class="pri" disabled></button>
 </section>
@@ -2628,7 +2634,7 @@ window.appStore = async function () {
       delete: () => write(path, null),
       onSnapshot: f => listeners.push(s => f(snap('main', s.config)))
     }),
-    collection: name => ({ onSnapshot: f => listeners.push(s => f({ docs: Object.entries(s.cols[name]).map(([id, v]) => snap(id, v)) })) }),
+    collection: name => ({ onSnapshot: f => listeners.push(s => f({ docs: Object.entries(s.cols[name] || {}).map(([id, v]) => snap(id, v)) })) }),
     billNo: async id => (await api('billno', { id })).n,
     claim: async id => (await api('claim', { id })).ok,
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
@@ -2687,7 +2693,7 @@ let skin='white';try{skin=localStorage.getItem('hyvs_rs-theme')||'white'}catch(e
 document.documentElement.dataset.skin=skin;
 /* ---------- state ---------- */
 let cfg={hotel:'',address:'Enter hotel address',gstin:'Enter GSTIN',fssai:'Enter FSSAI number',rate:5,menu:SEED};
-const COLS=['orders','stock','expenses','closings','customers','requests'];
+const COLS=['orders','stock','expenses','closings','customers','requests','soldout'];
 const data=Object.fromEntries(COLS.map(c=>[c,{}]));
 let tab='pos',cur=null,db=null,ready=false,cat='All',search='',sample=false,editing=null,draft=blank(),unlocked=false,paying=false,kots=0;
 const form={};
@@ -2817,7 +2823,7 @@ async function start(){
   COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
     const next={};s.docs.forEach(d=>{next[d.id]=JSON.parse(JSON.stringify(d.data()))});
     for(const id in data[c])if(pending(c+'/'+id))next[id]=data[c][id];
-    data[c]=next;if(c==='orders'&&cur&&!next[cur])cur=null;arrived(c);
+    data[c]=next;if(c==='orders'&&cur&&(!next[cur]||next[cur].void))cur=null;arrived(c);
   },fail));
 }
 
@@ -2831,7 +2837,71 @@ function totals(o){
 }
 const menu=()=>cfg.menu.map(m=>({...m,cat:m.cat||catOf(m.code)}));
 const all=()=>Object.values(data.orders);
-const open=()=>all().filter(o=>!o.paidAt).sort((a,b)=>a.at-b.at);
+const open=()=>all().filter(o=>!o.paidAt&&!o.void).sort((a,b)=>a.at-b.at);
+
+/* ---------- meal times ---------- */
+const SLOTS=[{id:'breakfast',name:'Breakfast',from:'07:00',to:'11:00'},{id:'lunch',name:'Lunch',from:'12:00',to:'15:30'},{id:'snacks',name:'Evening snacks',from:'16:00',to:'19:00'},{id:'dinner',name:'Dinner',from:'19:00',to:'23:00'}];
+const slots=()=>cfg.slots||SLOTS;
+const hm=()=>new Date().toTimeString().slice(0,5);
+const slotOn=s=>s.from<=s.to?hm()>=s.from&&hm()<s.to:hm()>=s.from||hm()<s.to;
+const time12=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')};
+const slotsOf=m=>slots().filter(s=>(m.slots||[]).includes(s.id));
+const inTime=m=>!slotsOf(m).length||slotsOf(m).some(slotOn);
+const whenText=m=>slotsOf(m).map(s=>s.name+' '+time12(s.from)+'–'+time12(s.to)).join(', ');
+let slotView='now';
+function inView(m){
+  if(slotView==='all'||!(m.slots||[]).length)return true;
+  if(slotView==='now')return!slots().some(slotOn)||inTime(m);
+  return m.slots.includes(slotView);
+}
+
+/* ---------- out of stock ---------- */
+const soldId=c=>'x'+[...c].map(ch=>ch.codePointAt(0).toString(16)).join('');
+const soldRec=c=>data.soldout[soldId(c)];
+const isOut=c=>soldRec(c)?.status==='out';
+const canApprove=()=>!isWaiter()&&!isChef()&&serverRole()!=='cleaner';
+const dishName=c=>cfg.menu.find(m=>m.code===c)?.name||c;
+const clock=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const dueList=()=>Object.values(data.soldout).filter(s=>s.status==='out'&&s.remindAt&&s.remindAt<=Date.now());
+const remindPick=c=>`<label>Remind me <select id="rm_${soldId(c)}">${[['30','in 30 minutes'],['60','in 1 hour'],['120','in 2 hours'],['240','in 4 hours'],['tom','tomorrow 7 am'],['0','never']].map(([v,t])=>`<option value="${v}" ${v==='60'?'selected':''}>${t}</option>`).join('')}</select></label>`;
+function remindAt(v){
+  if(v==='tom'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(7,0,0,0);return d.getTime()}
+  return+v?Date.now()+v*6e4:0;
+}
+function setOut(code,status,when){
+  const old=soldRec(code),me=serverRole()?db.who():'Counter';
+  put('soldout',{id:soldId(code),code,status,askedBy:old?.askedBy||me,...(status==='out'?{by:me,remindAt:when}:{})});
+}
+function drawAlerts(){
+  const box=$('#alerts');
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+  if(!canApprove()){box.innerHTML='';return}
+  const asked=Object.values(data.soldout).filter(s=>s.status==='asked');
+  box.innerHTML=asked.map(s=>`<div class="note"><b>${esc(s.askedBy||'A waiter')} says ${esc(dishName(s.code))} is out of stock</b><div class="row gap" style="flex-wrap:wrap;align-items:center">${remindPick(s.code)}<button class="pri" data-a="outok" data-code="${esc(s.code)}">Approve</button><button data-a="backin" data-code="${esc(s.code)}">Reject</button></div></div>`).join('')+
+    dueList().map(s=>`<div class="note"><b>⏰ Is ${esc(dishName(s.code))} available again?</b><div class="row gap" style="flex-wrap:wrap"><button class="pri" data-a="backin" data-code="${esc(s.code)}">Yes, back in stock</button><button data-a="snooze" data-code="${esc(s.code)}">No, remind me in 30 minutes</button></div></div>`).join('');
+}
+function availRows(){
+  return menu().map(m=>{
+    const s=soldRec(m.code),state=!s?'Available':s.status==='asked'?'Waiting for approval':'Out of stock'+(s.remindAt?' · reminder '+clock(s.remindAt):'');
+    const acts=canApprove()?(s?.status==='out'?`<button data-a="backin" data-code="${esc(m.code)}">Back in stock</button>`
+      :`${remindPick(m.code)}<button data-a="outok" data-code="${esc(m.code)}">${s?'Approve':'Mark out of stock'}</button>${s?`<button data-a="backin" data-code="${esc(m.code)}">Reject</button>`:''}`)
+      :s?'':`<button data-a="outask" data-code="${esc(m.code)}">Report out of stock</button>`;
+    return`<div class="row"><span class="grow"><b>${esc(m.name)}</b><br><small class="${s?'neg':'mut'}">${esc(state)}</small></span>${acts}</div>`;
+  }).join('');
+}
+function drawAvail(){
+  const l=$('#availlist');if(!l||!$('#dlg').open||(l.contains(document.activeElement)&&document.activeElement.tagName==='SELECT'))return;
+  const top=l.scrollTop;l.innerHTML=availRows();l.scrollTop=top;
+}
+/* reminders and meal times change with the clock, not only with new data */
+let clockKey='';
+setInterval(()=>{
+  if(!ready)return;
+  const due=canApprove()?dueList():[],key=slots().filter(slotOn).map(s=>s.id)+'|'+due.map(s=>s.id+s.remindAt);
+  if(key===clockKey)return;
+  clockKey=key;if(due.length)toast('Reminder: check whether '+due.map(s=>dishName(s.code)).join(', ')+' is back in stock.');
+  render();
+},15000);
 /* bills older than a week stay in Google until a report screen needs them */
 let history={},histDay='',histBusy=false,histFailed=0;
 const orderById=id=>data.orders[id]||history[id];
@@ -2900,9 +2970,10 @@ function holdOrder(){
   fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
 }
 const tableOrder=t=>open().find(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
-function add(code){
+function add(code,anyway){
   const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp);
-  if(left(m)===0){say(m.name+' is out of stock.');return}
+  if(isOut(code)||left(m)===0){toast(m.name+' is out of stock.');return}
+  if(!anyway&&!inTime(m)&&!l){dialog(`<b>${esc(m.name)} is not served now</b><p class="mut">${esc(whenText(m))}</p><div class="row gap"><button class="pri" data-a="addanyway" data-code="${esc(code)}">Add anyway</button><button data-a="closedlg">Do not add</button></div>`);return}
   l?l.qty++:o.lines.push({code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:1});keep(o);render();
 }
 const xShow=on=>{$('#xbox').hidden=!on;if(on)$('#xname').focus()};
@@ -2921,7 +2992,8 @@ function addOther(){
 }
 function setQty(o,i,q){
   const l=o.lines[i],m=cfg.menu.find(x=>x.code===l.code),n=m&&left(m);
-  if(q>l.qty&&n!=null&&q>l.qty+n){q=l.qty+n;say('Only '+n+' more '+l.name+' in stock.')}
+  if(q>l.qty&&isOut(l.code)){toast(l.name+' is out of stock.');q=l.qty}
+  else if(q>l.qty&&n!=null&&q>l.qty+n){q=l.qty+n;say('Only '+n+' more '+l.name+' in stock.')}
   if(q<1){if(l.code==='PACK')o.noPack=true;o.lines.splice(i,1)}else l.qty=q;
   keep(o);render();
 }
@@ -3076,7 +3148,7 @@ async function accept(id){
   delete data.requests[id];if(!db.claim)drop('requests',id);
   let o=tableOrder(r.table);const made=!o;
   if(made)o={...blank(),id:uid('o'),at:Date.now(),table:r.table,lines:[]};
-  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;const l=o.lines.find(x=>x.code===m.code&&!x.comp);l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
+  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;if(isOut(m.code)){toast(m.name+' is out of stock and was left off the order.');return}const l=o.lines.find(x=>x.code===m.code&&!x.comp);l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
   if(r.note)o.note=[o.note,r.note].filter(Boolean).join('; ');
   if(!o.lines.length){render();return}
   cur=o.id;data.orders[o.id]=o;sendKitchen(o,true);render();
@@ -3099,10 +3171,11 @@ function render(){
   showName();
   drawUser();
   $('#done').hidden=isWaiter();
-  if(serverRole()==='cleaner'){document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
+  if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
   document.querySelectorAll('[data-tab]').forEach(b=>{b.hidden=hiddenTab(b.dataset.tab);b.classList.toggle('on',b.dataset.tab===tab)});
-  const waiting=open().concat(paid().filter(o=>!isDine(o))).flatMap(o=>o.kots||[]).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length;
+  const waiting=open().concat(paid().filter(o=>!isDine(o))).flatMap(o=>o.kots||[]).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length+voided().filter(toStop).length;
+  drawAlerts();drawAvail();
   $('[data-tab=kitchen]').textContent='Kitchen'+(waiting?' ('+waiting+')':'');
   if(!isChef())drawRequests();else $('#requests').innerHTML='';
   $('#pos').hidden=tab!=='pos';$('#page').hidden=tab==='pos';
@@ -3118,15 +3191,20 @@ function drawRequests(){
   $('#requests').innerHTML=Object.values(data.requests).sort((a,b)=>a.at-b.at).map(r=>`<div class="note"><b>New order from table ${esc(r.table.slice(1))}</b><div>${r.items.map(i=>`${i.qty} × ${esc(cfg.menu.find(m=>m.code===i.code)?.name||i.code)}`).join(', ')}${r.note?' · '+esc(r.note):''}</div><div class="row gap"><button class="pri" data-a="accept" data-id="${r.id}">Accept and send to kitchen</button><button data-a="reject" data-id="${r.id}">Reject</button></div></div>`).join('');
 }
 function drawPos(){
-  const o=order(),m=menu(),cats=['All',...new Set(m.map(x=>x.cat))];
+  const o=order(),m=menu(),shown=m.filter(inView),cats=['All',...new Set(shown.map(x=>x.cat))];
   if(!cats.includes(cat))cat='All';
+  const gone=Object.values(data.soldout).filter(s=>s.status==='out').length;
+  $('#slotbar').innerHTML=[['now','Served now'],...slots().map(s=>[s.id,s.name]),['all','Full menu']].map(([id,n])=>`<button data-a="slot" data-id="${id}" class="${slotView===id?'on':''}">${esc(n)}</button>`).join('')+`<button id="avail" data-a="avail">Food availability${gone?' ('+gone+' out)':''}</button>`;
+  $('#cxl').hidden=!o.lines.length;
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
   drawRepeat(o);setv('#email',o.email||'');setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#packrow').hidden=isDine(o)||!packCharge();$('#pack').checked=!o.noPack;$('#packrow span').textContent='Add packing charge ₹'+packCharge();$('#phone').placeholder='Phone no.';setv('#disc',o.disc||0);
   $('#offers').checked=!!o.offers;$('#disc').max=maxDisc();
   drawPending(o);
-  $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}"><span>${esc(c)}</span><span class="mut">${c==='All'?m.length:m.filter(x=>x.cat===c).length}</span></button>`).join('');
+  $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}"><span>${esc(c)}</span><span class="mut">${c==='All'?shown.length:shown.filter(x=>x.cat===c).length}</span></button>`).join('');
   const q=search.toLowerCase();
-  $('#items').innerHTML=m.filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>`<button data-add="${esc(x.code)}" class="${x.veg?'':'n'} ${o.lines.some(l=>l.code===x.code)?'on':''}" ${left(x)===0?'disabled':''} title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${stockTag(x)}</span><b>₹${x.price}</b></button>`).join('')||'<p class="mut">Nothing matches.</p>';
+  $('#items').innerHTML=(q?m:shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).map(x=>{
+    const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
+    return`<div class="tile ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${inTime(x)?'':`<small class="when">${esc(whenText(x))}</small>`}</span><b>₹${x.price}</b><div class="tacts">${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
@@ -3161,9 +3239,15 @@ function syncPay(){
   document.querySelectorAll('[data-pay]').forEach(b=>b.classList.toggle('on',b.dataset.pay===method));
   $('#upi').innerHTML=method!=='UPI'||!o.lines.length?'':cfg.upi?qrSvg(upiLink(t.total,where(o)))+`<small>Scan to pay ${money(t.total)}. Check the money has arrived before settling.</small>`:'<small class="mut">To show a QR code here, the owner adds the UPI ID in Setup.</small>';
 }
+const voided=()=>all().filter(o=>o.void);
+const toStop=o=>(o.kots||[]).some(k=>!k.done)&&Date.now()-o.void.at<864e5;
+function stopCards(){
+  return voided().filter(toStop).map(o=>`<div class="panel voided"><b class="neg">ORDER CANCELLED · STOP</b><br><b>${esc(where(o))}</b><ul>${Object.entries(o.sent||{}).filter(x=>x[1]>0).map(([n,q])=>`<li>${q} × ${esc(n)}</li>`).join('')}</ul><p class="mut">${esc(o.void.reason||'')}</p><button class="pri" data-a="voidseen" data-id="${o.id}">OK, seen</button></div>`).join('');
+}
 function drawKitchen(){
-  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!(x.o.paidAt&&isDine(x.o))&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>a.k.at-b.k.at);
-  $('#page').innerHTML=list.length?'<div class="mgrid">'+list.map(({o,k})=>`<div class="panel"><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span><br><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="row">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?' <b>Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>';
+  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.o.void&&!(x.o.paidAt&&isDine(x.o))&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>a.k.at-b.k.at);
+  const stop=stopCards();
+  $('#page').innerHTML=list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k})=>`<div class="panel"><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span><br><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="row">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?' <b>Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>';
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -3177,14 +3261,33 @@ function drawBills(){
   const l=paid();
   // unpaid orders that no table button leads to: takeaway, delivery, split bills
   const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
-  $('#page').innerHTML=findPanel()+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(o.table||o.type||'Dine-in')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
+  const dead=voided().sort((a,b)=>b.void.at-a.void.at);
+  const deadTable=dead.length?`<div class="panel scroll"><b>Cancelled orders (last 7 days)</b><table><tr><th>Order</th><th>Cancelled</th><th>Where</th><th>By</th><th>Reason</th></tr>${dead.map(o=>`<tr><td>${orderRef(o)}</td><td>${clock(o.void.at)}</td><td>${esc(where(o))}</td><td>${esc(o.void.by||'')}</td><td>${esc(o.void.reason||'')}</td></tr>`).join('')}</table></div>`:'';
+  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(o.table||o.type||'Dine-in')} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table></div>`;
 }
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
   const recipe=[0,1,2,3].map(i=>{const r=e.recipe?.[i]||{};return`<div class="row gap"><select id="rs${i}" style="max-width:220px" aria-label="Stock item ${i+1}"><option value="">No stock item</option>${stock.map(s=>`<option value="${s.id}" ${r.id===s.id?'selected':''}>${esc(s.name)} (${esc(s.unit)})</option>`).join('')}</select><input id="rq${i}" type="number" min="0" step="any" placeholder="Used per portion" value="${r.qty||''}" style="width:160px"></div>`}).join('');
   $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary>${stock.length?recipe:'<p class="mut">Add items on the Stock screen first.</p>'}</details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
-  cats.map(c=>`<h2 class="mcat">${esc(c)}</h2><div class="mgrid">${m.filter(x=>x.cat===c).map(x=>`<div class="dish">${pic(x)}<div><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span> <b>${esc(x.name)}</b></div><small class="mut">${esc(x.code)}</small>${stockTag(x)}<span class="price">₹${x.price}</span>${own?`<div class="row"><button data-edit="${esc(x.code)}">Edit</button><button data-rm="${esc(x.code)}">Delete</button></div>`:''}</div>`).join('')}</div>`).join('');
+  (own?mealPanel(m):'')+
+  cats.map(c=>`<h2 class="mcat">${esc(c)}</h2><div class="mgrid">${m.filter(x=>x.cat===c).map(x=>`<div class="dish">${pic(x)}<div><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span> <b>${esc(x.name)}</b></div><small class="mut">${esc(x.code)}</small>${stockTag(x)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':''}<small class="mut">${esc(slotsOf(x).map(s=>s.name).join(', ')||'All day')}</small><span class="price">₹${x.price}</span>${own?`<div class="row"><button data-edit="${esc(x.code)}">Edit</button><button data-rm="${esc(x.code)}">Delete</button></div>`:''}</div>`).join('')}</div>`).join('');
 }
+let mealOpen=false;
+function mealPanel(m){
+  return`<div class="panel gap"><details id="meals" ${mealOpen?'open':''}><summary><b>Meal times: Breakfast, Lunch, Evening snacks, Dinner</b></summary>
+  <p class="mut">Set the hours, then tick when each dish is served. A dish with no tick is served all day. Changes save at once.</p>
+  <div class="scroll"><table><tr><th>Meal</th><th>From</th><th>To</th></tr>${slots().map(s=>`<tr><td>${esc(s.name)}</td>${['from','to'].map(k=>`<td><input type="time" data-time="${s.id}" data-end="${k}" value="${s[k]}" aria-label="${esc(s.name)} ${k}" ${ready?'':'disabled'}></td>`).join('')}</tr>`).join('')}</table></div>
+  <div class="scroll gap"><table class="mt"><tr><th>Dish</th>${slots().map(s=>`<th>${esc(s.name)}</th>`).join('')}</tr>${m.map(x=>`<tr><td>${esc(x.name)}</td>${slots().map(s=>`<td><input type="checkbox" data-tag="${s.id}" data-code="${esc(x.code)}" ${(x.slots||[]).includes(s.id)?'checked':''} ${ready?'':'disabled'} aria-label="${esc(x.name)} at ${esc(s.name)}"></td>`).join('')}</tr>`).join('')}</table></div></details></div>`;
+}
+document.addEventListener('toggle',e=>{if(e.target.id==='meals')mealOpen=e.target.open},true);
+document.addEventListener('change',e=>{
+  const x=e.target,d=x.dataset;if(!isOwner()||!(d.time||d.tag))return;
+  if(d.time){
+    if(!x.value)return;
+    cfg.slots=slots().map(s=>s.id===d.time?{...s,[d.end]:x.value}:s);
+  }else cfg.menu=cfg.menu.map(m=>m.code===d.code?{...m,slots:x.checked?[...new Set([...(m.slots||[]),d.tag])]:(m.slots||[]).filter(s=>s!==d.tag)}:m);
+  saveCfg();toast('Meal times saved.');
+});
 function drawStock(){
   const list=Object.values(data.stock).sort((a,b)=>a.name.localeCompare(b.name)),have=new Map(list.map(x=>[x.id,onHand(x)])),buy=list.filter(x=>have.get(x.id)<=x.min);
   $('#page').innerHTML=`<div class="panel"><b>Add stock item</b><div class="form gap">${field('iname','Item, e.g. Chicken')}${field('iqty','Quantity now','number','min="0" step="any"')}<label>Unit<select id="iunit" data-f="iunit">${['kg','g','litre','ml','boxes','packets','pieces'].map(u=>`<option ${val('iunit')===u?'selected':''}>${u}</option>`).join('')}</select></label>${field('imin','Low alert at','number','min="0" step="any"')}<button data-a="iadd" class="pri">Add item</button></div></div>
@@ -3299,7 +3402,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='5.0';
+const APP_VERSION='5.1';
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -3338,6 +3441,24 @@ function exportFile(kind){
 /* ---------- actions ---------- */
 const actions={
   closedlg:()=>$('#dlg').close(),
+  slot:(b,d)=>{slotView=d.id;cat='All';render()},
+  addanyway:(b,d)=>{$('#dlg').close();add(d.code,true)},
+  less:(b,d)=>{const o=order();let i=o.lines.length-1;while(i>=0&&o.lines[i].code!==d.code)i--;if(i>=0)setQty(o,i,o.lines[i].qty-1)},
+  avail:()=>dialog(`<b>Food availability</b><div id="availlist">${availRows()}</div><button data-a="closedlg" class="gap">Close</button>`),
+  outask:(b,d)=>{setOut(d.code,'asked');toast('Sent to the cashier for approval.');render()},
+  outok:(b,d)=>{const pick=b.parentElement.querySelector('#rm_'+soldId(d.code));setOut(d.code,'out',remindAt(pick?pick.value:'60'));toast(dishName(d.code)+' is marked out of stock.');render()},
+  backin:(b,d)=>{drop('soldout',soldId(d.code));render()},
+  snooze:(b,d)=>{setOut(d.code,'out',Date.now()+30*6e4);render()},
+  cancelorder:()=>{const o=order(),sent=(o.kots||[]).length;
+    if(!o.lines.length)return;
+    if(sent&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}
+    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p>${sent?'<input id="vreason" maxlength="120" placeholder="Reason" aria-label="Reason">':''}<div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
+  docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,reason=($('#vreason')?.value||'').trim();
+    if(sent&&!reason){$('#vreason').placeholder='A reason is needed';$('#vreason').focus();return}
+    $('#dlg').close();document.activeElement?.blur();
+    if(o.id){if(sent){o.void={at:Date.now(),reason,by:serverRole()?db.who():'Counter'};put('orders',o)}else drop('orders',o.id)}
+    fresh();render();toast('Order cancelled.')},
+  voidseen:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>({...k,done:true}));put('orders',o);render()},
   upipaid:(b,d)=>{$('#dlg').close();complete(+d.t)},
   xopen:()=>xShow($('#xbox').hidden),
   xclose:()=>xShow(false),
@@ -3476,7 +3597,7 @@ document.addEventListener('click',e=>{
     const rows=$('#rs0')?[0,1,2,3].map(i=>{const id=$('#rs'+i).value,typed=$('#rq'+i).value;return{id,qty:typed===''&&['pieces','boxes','packets'].includes(data.stock[id]?.unit)?1:+typed}}).filter(r=>r.id):null;
     if(rows?.some(r=>!(r.qty>0))){$('#merr').textContent='Enter how much stock one portion uses.';return}
     const recipe=rows||old?.recipe||[];
-    const item={code,name,price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe};
+    const item={code,name,price,veg:!!$('#mv').value,cat:$('#mg').value.trim()||'Other',icon:$('#mi').value,recipe,slots:old?.slots||[]};
     cfg.menu=editing?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];editing=null;b.blur();saveCfg();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='phone')paintPhone()});
@@ -3557,7 +3678,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function draw() {
   $('#menu').innerHTML = [...new Set(menu.map(m => m.cat))].map(c => '<h2>' + esc(c) + '</h2>' + menu.filter(m => m.cat === c).map(m =>
-    `<div class="d"><i class="${m.veg ? '' : 'x'}" title="${m.veg ? 'Veg' : 'Non-veg'}"></i><span class="n">${esc(m.name)}<br><b>₹${esc(m.price)}</b></span>${m.out ? 'Sold out' :
+    `<div class="d"><i class="${m.veg ? '' : 'x'}" title="${m.veg ? 'Veg' : 'Non-veg'}"></i><span class="n">${esc(m.name)}<br><b>₹${esc(m.price)}</b></span>${m.out ? 'Sold out' : m.off ? `<small>Served ${esc(m.off)}</small>` :
       `${qty[m.code] ? `<button data-c="${esc(m.code)}" data-d="-1">−</button><b>${qty[m.code]}</b>` : ''}<button data-c="${esc(m.code)}" data-d="1">+</button>`}</div>`).join('')).join('');
   const chosen = menu.filter(m => qty[m.code]), n = chosen.reduce((a, m) => a + qty[m.code], 0);
   $('#send').hidden = !n;

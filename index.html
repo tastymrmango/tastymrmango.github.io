@@ -3185,7 +3185,7 @@ function toggleTake(i){
   const o=order(),l=o.lines[i];if(!l||!isDine(o)||l.nokot)return;
   const take=!l.take,waiting=unsent(o).find(x=>x.name===l.name)?.qty||0;
   o.parcel=o.parcel||{};o.parcel[l.name]=Math.max(0,Math.min(waiting,(o.parcel[l.name]||0)+(take?1:-1)));
-  const same=o.lines.find(a=>a!==l&&a.code===l.code&&a.price===l.price&&!a.take===!take&&!a.comp===!l.comp&&a.why===l.why);
+  const same=o.lines.find(a=>a!==l&&a.name===l.name&&a.code===l.code&&a.price===l.price&&!a.take===!take&&!a.comp===!l.comp&&a.why===l.why);
   if(same)same.qty++;else{const n={...l,qty:1};delete n.pk;if(take)n.take=true;else delete n.take;o.lines.splice(i+1,0,n)}
   if(--l.qty<1)o.lines.splice(o.lines.indexOf(l),1);
   if(take&&o.from)o.selfTake=true;
@@ -3279,8 +3279,29 @@ function askTable(then){
 function tablePicked(type,table){
   const o=order(),then=afterTable;afterTable=null;o.type=type;o.table=table;o.askedTable=true;delete o.toBill;keep(o);if(needBill(o)){render();askTable(then);return}$('#dlg').close();then?.();render();
 }
+const SPICE=['Less spicy','Medium spicy','Extra spicy'];
+const baseName=n=>n.replace(/ \((Less spicy|Medium spicy|Extra spicy)\)$/,'');
+const spiceOf=n=>SPICE.find(s=>n.endsWith(' ('+s+')'))||'';
+const unsentQty=(o,l)=>Math.max(0,l.qty-(o.sent?.[l.name]||0));
+function spiceBox(o,l,i){
+  if(l.nokot||l.code==='PACK')return'';
+  const now=spiceOf(l.name);
+  return`<select data-spice="${i}" aria-label="Spice level for ${esc(baseName(l.name))}" style="width:auto" ${unsentQty(o,l)?'':'disabled'}><option value="">Normal spice</option>${SPICE.map(s=>`<option ${s===now?'selected':''}>${s}</option>`).join('')}</select>`;
+}
+/* only the plates not yet sent to the kitchen change; sent ones stay as cooked */
+function setSpice(i,spice){
+  const o=order(),l=o.lines[i];if(!l)return;
+  const n=unsentQty(o,l),name=baseName(l.name)+(spice?' ('+spice+')':'');if(!n||name===l.name)return;
+  if(l.take&&o.parcel?.[l.name]){const m=Math.min(n,o.parcel[l.name]);o.parcel[l.name]-=m;o.parcel[name]=(o.parcel[name]||0)+m}
+  const same=o.lines.find(a=>a!==l&&a.name===name&&a.code===l.code&&a.price===l.price&&!a.take===!l.take&&!a.comp===!l.comp&&a.why===l.why);
+  if(same){same.qty+=n;l.qty-=n;if(!l.qty)o.lines.splice(i,1)}
+  else if(n<l.qty){l.qty-=n;o.lines.splice(i+1,0,{...l,name,qty:n})}
+  else l.name=name;
+  keep(o);render();
+}
+document.addEventListener('change',e=>{const i=e.target.dataset?.spice;if(i!==undefined){const v=e.target.value;e.target.blur();setSpice(+i,v)}});
 function add(code,anyway){
-  const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp&&!x.take);
+  const o=order(),m=menu().find(x=>x.code===code),l=o.lines.find(x=>x.code===code&&!x.comp&&!x.take&&!spiceOf(x.name));
   if(isOut(code)||left(m)===0){toast(m.name+' is out of stock.');return}
   if(!anyway&&!inTime(m)&&!l){dialog(`<b>${esc(m.name)} is not served now</b><p class="mut">${esc(whenText(m))}</p><div class="row gap"><button class="pri" data-a="addanyway" data-code="${esc(code)}">Add anyway</button><button data-a="closedlg">Do not add</button></div>`);return}
   if(noTable(o)){askTable(()=>add(code,true));return}
@@ -3604,7 +3625,7 @@ function mergeInto(o,ids){
     o.merged=[...(o.merged||[]),id];
     if(isDine(x))o.from=[...(o.from||[]),names[id]];else o.selfTake=true;
     if(!isDine(x))unsent(x).filter(i=>i.qty>0).forEach(i=>{o.parcel=o.parcel||{};o.parcel[i.name]=(o.parcel[i.name]||0)+i.qty});
-    x.lines.forEach(l=>{const take=l.code!=='PACK'&&isDine(o)&&(!isDine(x)||!!l.take),same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&!a.take===!take&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l,...(take?{take}:{})})});
+    x.lines.forEach(l=>{const take=l.code!=='PACK'&&isDine(o)&&(!isDine(x)||!!l.take),same=o.lines.find(a=>a.name===l.name&&a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&!a.take===!take&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l,...(take?{take}:{})})});
     if(isDine(x))for(const k in x.parcel||{}){o.parcel=o.parcel||{};o.parcel[k]=(o.parcel[k]||0)+x.parcel[k]}
     for(const k in x.sent||{})o.sent[k]=(o.sent[k]||0)+x.sent[k];
     // parcel dishes keep their packing charge and stay marked PACK for the kitchen
@@ -3624,7 +3645,7 @@ async function accept(id){
   delete data.requests[id];if(!db.claim)drop('requests',id);
   let o=tableOrder(r.table);const made=!o;
   if(made)o={...blank(),id:uid('o'),at:Date.now(),table:r.table,lines:[]};
-  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;if(isOut(m.code)){toast(m.name+' is out of stock and was left off the order.');return}const l=o.lines.find(x=>x.code===m.code&&!x.comp&&!x.take);l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
+  r.items.forEach(i=>{const m=menu().find(x=>x.code===i.code);if(!m)return;if(isOut(m.code)){toast(m.name+' is out of stock and was left off the order.');return}const l=o.lines.find(x=>x.code===m.code&&!x.comp&&!x.take&&!spiceOf(x.name));l?l.qty+=i.qty:o.lines.push({code:m.code,name:m.name,price:m.price,veg:m.veg,cat:m.cat,qty:i.qty})});
   if(r.note)o.note=[o.note,r.note].filter(Boolean).join('; ');
   if(!o.lines.length){render();return}
   cur=o.id;data.orders[o.id]=o;sendKitchen(o,true);render();
@@ -3697,7 +3718,7 @@ function drawPos(){
   const mine=dine&&o.table?tableBills(o.table):[];
   $('#tables').innerHTML=tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
     (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join(''))(servedMarks(o))||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub">${spiceBox(o,l,i)}<label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join(''))(servedMarks(o))||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -3995,10 +4016,10 @@ function moreReports(list){
   all().filter(o=>!o.void&&!o.cancelled).forEach(o=>(o.kots||[]).filter(k=>k.servedAt>=+from).forEach(k=>{
     const t=(k.servedAt-k.at)/6e4,w=waiters[k.servedBy]||(waiters[k.servedBy]={t:[],orders:new Set(),days:new Set()});
     w.t.push(t);w.orders.add(o.id);w.days.add(ymd(k.servedAt));
-    k.items.filter(i=>i.qty>0).forEach(i=>(slow[i.name]||(slow[i.name]=[])).push(t))}));
+    k.items.filter(i=>i.qty>0).forEach(i=>(slow[baseName(i.name)]||(slow[baseName(i.name)]=[])).push(t))}));
   const dish={},cat={},hour={};
   bills.forEach(o=>{const h=new Date(o.paidAt).getHours(),b=hour[h]||(hour[h]={n:0,v:0});b.n++;b.v+=totals(o).total;
-    o.lines.filter(l=>l.code!=='PACK').forEach(l=>{const d=dish[l.name]||(dish[l.name]={q:0,v:0});d.q+=l.qty;d.v+=l.comp?0:l.qty*(l.price+(l.pk||0));
+    o.lines.filter(l=>l.code!=='PACK').forEach(l=>{const d=dish[baseName(l.name)]||(dish[baseName(l.name)]={q:0,v:0});d.q+=l.qty;d.v+=l.comp?0:l.qty*(l.price+(l.pk||0));
       const c=menu().find(m=>m.code===l.code)?.cat||'Other';cat[c]=(cat[c]||0)+l.qty})});
   const dates=[...Array(Math.min(repDays,7))].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d}).reverse();
   const groc=Object.values(data.stock).map(x=>{const per=dates.map(d=>num(bills.filter(o=>ymd(o.paidAt)===ymd(d)).reduce((a,o)=>a+(o.used?.[x.id]||0),0))),
@@ -4294,6 +4315,8 @@ document.addEventListener('click',e=>{
   else if(d.del){b.blur();setQty(o,+d.del,0)}
 
   else if(d.table){const h=tableOrder(d.table),again=d.table===heldTable&&!o.id&&!o.lines.length;heldTable='';
+    /* tapping the selected table again unselects it; its open bill stays on the table */
+    if(o.table===d.table&&isDine(o)){fresh();b.blur();render();return}
     if(h&&stillOld())return;
     if(h&&!again&&!(o.table===d.table&&isDine(o))){fresh();cur=h.id}else if(!h||again){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}

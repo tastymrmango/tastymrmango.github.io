@@ -87,7 +87,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(420px,96vw);max-height:92vh}dialog::backdrop{background:#0008}
 pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10px;font-size:12px}
 #tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:12px;display:none}
-#mtop[hidden]{display:none}#tables button[data-flag]{position:relative}#tables button[data-flag]::after{content:"!";position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#d32f2f;color:#fff;font:800 13px/18px system-ui,sans-serif;border:2px solid #fff;animation:blink 1s steps(1) infinite}#tables button[data-flag=serve]::after{background:#ef8f00}@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){#tables button[data-flag]::after{animation:none}}#reminders{position:fixed;left:8px;right:8px;top:8px;z-index:60;max-width:520px;margin:auto;max-height:45vh;overflow:auto}#reminders .note{box-shadow:0 6px 18px #0004;background:#fff8e1;color:#1f2328}[data-pay]:disabled{opacity:.4;cursor:default}.chilis{display:inline-flex}#cart .chilis button{border:0;background:none;box-shadow:none;padding:4px 3px;min-height:36px;font-size:19px;filter:grayscale(1);opacity:.35}#cart .chilis button.lit{filter:none;opacity:1}#mixbox{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}#mixbox[hidden]{display:none}#mixleft{grid-column:1/-1}@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}#mtop{display:flex;flex-direction:column;gap:9px}.pos>#ticket{order:1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
+#mtop[hidden]{display:none}#ticket .paybtns{display:flex;gap:6px}#ticket .paybtns button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap}#ticket .paybtns button[hidden]{display:none}#tables button[data-flag]{position:relative}#tables button[data-flag]::after{content:"!";position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#d32f2f;color:#fff;font:800 13px/18px system-ui,sans-serif;border:2px solid #fff;animation:blink 1s steps(1) infinite}#tables button[data-flag=serve]::after{background:#ef8f00}@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){#tables button[data-flag]::after{animation:none}}#reminders{position:fixed;left:8px;right:8px;top:8px;z-index:60;max-width:520px;margin:auto;max-height:45vh;overflow:auto}#reminders .note{box-shadow:0 6px 18px #0004;background:#fff8e1;color:#1f2328}[data-pay]:disabled{opacity:.4;cursor:default}.chilis{display:inline-flex}#cart .chilis button{border:0;background:none;box-shadow:none;padding:4px 3px;min-height:36px;font-size:19px;filter:grayscale(1);opacity:.35}#cart .chilis button.lit{filter:none;opacity:1}#mixbox{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}#mixbox[hidden]{display:none}#mixleft{grid-column:1/-1}@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}#mtop{display:flex;flex-direction:column;gap:9px}.pos>#ticket{order:1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
 @media(max-width:560px){.shelf{grid-template-columns:minmax(0,1fr)}#cats{flex-direction:row;overflow-x:auto}#cats button{flex:none}#items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .pic{position:relative;overflow:hidden}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#items .pic:has(img),.pic:has(img){width:56px;height:56px;border-radius:14px}.pic{font-style:normal;font-size:26px;line-height:1;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:hsl(var(--h) 80% 55% / .16)}
 #items .tile .nm{flex:1;min-width:0}
@@ -226,6 +226,7 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 <label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
 <div style="display:flex;gap:8px;margin-bottom:8px"><button data-a="preview" class="pri" style="flex:1">Generate bill</button><button id="cxl" data-a="cancelorder" style="flex:1" hidden>Cancel order</button></div>
+<button id="later" data-a="paylater" hidden style="width:100%;margin-bottom:8px">Pay later</button>
 <button id="hold">Save and start next order</button>
 </div>
 <div class="menu">
@@ -3044,7 +3045,7 @@ function totals(o){
 }
 const menu=()=>cfg.menu.map(m=>({...m,cat:m.cat||catOf(m.code)}));
 const all=()=>Object.values(data.orders);
-const open=()=>all().filter(o=>!o.paidAt&&!o.void).sort((a,b)=>a.at-b.at);
+const open=()=>all().filter(o=>!o.paidAt&&!o.void&&!o.due).sort((a,b)=>a.at-b.at);
 
 /* ---------- meal times ---------- */
 const SLOTS=[{id:'breakfast',name:'Breakfast',from:'07:00',to:'11:00'},{id:'lunch',name:'Lunch',from:'12:00',to:'15:30'},{id:'snacks',name:'Evening snacks',from:'16:00',to:'19:00'},{id:'dinner',name:'Dinner',from:'19:00',to:'23:00'}];
@@ -3182,7 +3183,7 @@ function usage(lines){
   return u;
 }
 /* stock entered by hand, less what paid bills have used */
-const onHand=x=>num(x.qty-all().filter(o=>o.paidAt&&!o.cancelled).reduce((a,o)=>a+(o.used?.[x.id]||0),0));
+const onHand=x=>num(x.qty-all().filter(o=>(o.paidAt||o.due)&&!o.cancelled).reduce((a,o)=>a+(o.used?.[x.id]||0),0));
 /* portions still available, counting open orders; null when the dish is not linked */
 function left(m){
   const r=recipeFor(m).filter(r=>data.stock[r.id]&&r.qty>0);if(!r.length)return null;
@@ -3226,7 +3227,7 @@ function keep(o){
 }
 const joinedTo={};
 function joinTable(o){
-  if(!o?.id||!o.table||o.paidAt||o.type==='Delivery'||db?.stale?.())return o;
+  if(!o?.id||o.due||!o.table||o.paidAt||o.type==='Delivery'||db?.stale?.())return o;
   const dine=tableBills(o.table).filter(x=>x.lines.length),takes=takeawaysAt(o.table);
   const to=dine.length===1?dine[0]:dine.find(d=>d.id===(o.type==='Takeaway'?o.toBill:o.id));
   const mine=takes.filter(x=>dine.length===1||x.toBill===to?.id);
@@ -3270,6 +3271,19 @@ function drawPending(o){
   box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${pendingEntries(list).length} order${pendingEntries(list).length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" data-id="${esc(e.x.id)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">${esc(title(e.x))}${ownTake(e.x)?'':' (including takeaway)'} · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${servedTag([e.x,...e.takes])}${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':title(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${servedTag([x])}${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
 }
 let heldTable=''; // table of the order just saved: tapping it again starts another bill
+/* pay later, or left without paying: no sale is recorded, but the food still leaves stock */
+function markDue(o,kind){
+  if(!o.id){keep(o)}
+  if(kind==='later')sendKitchen(o,false);
+  else o.kots=(o.kots||[]).map(k=>({...k,done:true}));
+  o.due={kind,at:Date.now(),by:serverRole()?db.who():'Counter'};o.used=usage(o.lines);
+  put('orders',o);fresh();render();
+  toast(kind==='later'?'Saved as pay later. See Day close.':'Recorded as left unpaid. Stock is reduced and the bill is ₹0.');
+}
+function duePanel(){
+  const list=all().filter(o=>o.due&&!o.paidAt&&!o.void).sort((a,b)=>b.due.at-a.due.at),owed=list.filter(o=>o.due.kind==='later').reduce((a,o)=>a+totals(o).total,0);
+  return`<div class="panel gap"><b>Unpaid bills</b> <span class="mut">${money(owed)} to collect</span>${list.map(o=>`<div class="row" style="flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding:8px 0"><span class="grow"><b>${esc(o.customer||where(o))}</b> ${esc(o.phone||'')}<br><small class="mut">${ymd(o.due.at)} · ${esc(where(o))} · ${o.lines.filter(l=>l.code!=='PACK').map(l=>l.qty+' × '+esc(l.name)).join(', ')}</small></span>${o.due.kind==='later'?`<b>${money(totals(o).total)}</b><button class="pri" data-a="collect" data-id="${esc(o.id)}">Collect payment</button>`:`<span class="neg"><b>Left unpaid · ${money(0)}</b><br><small>Food value ${money(totals(o).total)}</small></span>`}</div>`).join('')||'<p class="mut">No unpaid bills.</p>'}</div>`;
+}
 function holdOrder(){
   const o=order();
   if(!o.lines.length){toast('Add dishes first. No order has been created.');return}
@@ -3522,7 +3536,7 @@ async function complete(received){
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
   finally{paying=false;done()}
   sendKitchen(o,false);
-  o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
+  o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();delete o.due;o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
   keep(o);
   saveCustomer(o,1);
   say('Bill '+o.no+' settled.');document.activeElement.blur();showBill(o);fresh();render();
@@ -3694,6 +3708,7 @@ function split(parts){
 /* ---------- screens ---------- */
 const setv=(s,v)=>{const e=$(s);if(e!==document.activeElement)e.value=v};
 function render(){
+  setTimeout(drawReminders); // a sent or served order leaves the pop-up at once
   showName();
   drawUser();
   const unknown=!!window.appStore&&!serverRole()&&!(ready&&!db);
@@ -3756,6 +3771,7 @@ function drawTotals(){
   const o=order(),t=totals(o);
   $('#tot').innerHTML=[...(packPaise(o)?[['Items total',t.sub-packPaise(o)],['Packing charge',packPaise(o)]]:[]),['Subtotal',t.sub],['Discount',-t.disc],[`CGST ${t.rate/2}%`,t.half],[`SGST ${t.rate/2}%`,t.half]].map(([a,b])=>`<div class="tot"><span>${a}</span><span>${money(b)}</span></div>`).join('');
   $('#grand').textContent=money(t.total);
+  $('#later').hidden=isWaiter()||!t.total||!!o.due;
   document.querySelectorAll('[data-pay]').forEach(b=>b.disabled=!t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((paise(g)-t.total)/100).toFixed(2);
 
@@ -3989,6 +4005,7 @@ function dayFigures(date){
   return{bills:bills.length,cash:by('Cash'),upi:by('UPI'),card:by('Card'),online:by('Online'),cashOut};
 }
 function drawClose(){
+  setTimeout(()=>{if(tab==='close'&&!$('#duelist')){const d=document.createElement('div');d.id='duelist';d.innerHTML=duePanel();$('#page').append(d)}});
   const date=val('cdate')||ymd(Date.now()),f=dayFigures(date),done=data.closings['d'+date];
   $('#page').innerHTML=`<div class="panel" style="max-width:640px"><b>Close the day</b><div class="form gap">${field('cdate','Date','date').replace('value=""',`value="${date}"`)}${field('copen','Cash at start of day','number','min="0"')}</div>
   <div class="form gap">${field('ccash','Cash counted in drawer','number','min="0"')}${field('cupi','UPI received (bank app)','number','min="0"')}${field('ccard','Card total (card machine)','number','min="0"')}${field('cnote','Note')}</div>
@@ -4114,7 +4131,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.37';
+const APP_VERSION='7.40';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4173,13 +4190,25 @@ const actions={
   cancelorder:()=>{const o=order(),sent=(o.kots||[]).length;
     if(!o.lines.length)return;
     if(sent&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}
-    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p><div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
+    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p><div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Customer left unpaid','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
   docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,why=$('#vwhy').value,note=$('#vreason').value.trim(),reason=why==='Other'?'Other: '+note:why;
     if(!why){miss(['#vwhy',true]);$('#verr').textContent='Select a reason.';return}
     if(why==='Other'&&note.length<3){miss(['#vreason',true]);$('#verr').textContent='Write a comment for Other.';$('#vreason').focus();return}
+    if(why==='Customer left unpaid'){
+      if(isWaiter()){$('#verr').textContent='Ask the cashier or owner to record this.';return}
+      $('#dlg').close();document.activeElement?.blur();markDue(o,'left');return}
     $('#dlg').close();document.activeElement?.blur();
     if(o.id){o.void={at:Date.now(),reason,by:serverRole()?db.who():'Counter'};put('orders',o)}
     fresh();render();toast('Order cancelled.')},
+  paylater:function later(){
+    const o=order();if(isWaiter()||!ready||!o.lines.length||stillOld())return;
+    if(noTable(o)){askTable(later);return}
+    dialog(`<b>Pay later</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}. It moves to Unpaid bills under Day close.</p><label>Customer name<input id="duename" maxlength="40" value="${esc(o.customer||'')}"></label><label>Phone number<input id="duephone" inputmode="numeric" maxlength="10" value="${esc(o.phone||'')}"></label><p id="dueerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="dopaylater" data-id="${esc(o.id||'')}">Save as pay later</button><button data-a="closedlg">Back</button></div>`)},
+  dopaylater:(b,d)=>{const o=order(),name=$('#duename').value.trim(),phone=$('#duephone').value.trim();
+    if((o.id||'')!==d.id){$('#dlg').close();return}
+    if(!name||!phoneOk(phone)){$('#dueerr').textContent='Enter the name and a 10-digit phone number.';return}
+    o.customer=name;o.phone=phone;$('#dlg').close();document.activeElement?.blur();markDue(o,'later')},
+  collect:(b,d)=>{if(openOrder(d.id)){render();toast('Choose the payment method, then settle the bill.')}},
   voidseen:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>({...k,done:true}));put('orders',o);render()},
   upipaid:(b,d)=>{$('#dlg').close();complete(+d.t)},
   xopen:()=>xShow($('#xbox').hidden),
@@ -4541,6 +4570,7 @@ Move table|மேசை மாற்று|टेबल बदलें
 Split bill|பில் பிரி|बिल बाँटें
 Merge tables|மேசைகளை இணை|टेबल जोड़ें
 Send to kitchen|சமையலறைக்கு அனுப்பு|रसोई में भेजें
+Pay later|பிறகு செலுத்து|बाद में भुगतान
 Part pay|பகுதிகளாக செலுத்து|हिस्सों में भुगतान
 ✓ Sent to kitchen|✓ அனுப்பப்பட்டது|✓ रसोई में भेजा
 Served|பரிமாறப்பட்டது|परोसा गया

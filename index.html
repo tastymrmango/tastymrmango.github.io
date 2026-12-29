@@ -3827,7 +3827,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.9';
+const APP_VERSION='7.10';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4094,7 +4094,15 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const x=e.target,o=order(),d=x.dataset;
   if(d.f){if(['cdate','emonth'].includes(x.id)){x.blur();render()}}
-  else if(x.name==='type'){o.type=x.value;keep(o);render();if(o.lines.length&&noTable(o))askTable(null)}
+  else if(x.name==='type'){
+    // an order with dishes stays as it is; picking another type starts a new one
+    if(o.lines.length||o.id){
+      if(x.value===(o.type||'Dine-in'))return;
+      fresh();order().type=x.value;x.blur();
+      toast('New '+x.value+' order. The earlier order is saved.');
+    }else{o.type=x.value;keep(o)}
+    render();
+  }
   else if(x.id==='table'&&o.type!=='Delivery'){
     const v=x.value.trim().toUpperCase(),t=/^\d+$/.test(v)?'T'+ +v:v,other=tableOrder(t);
     x.blur();

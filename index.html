@@ -3218,13 +3218,20 @@ function pendingEntries(list){
   return out;
 }
 const openOrder=id=>{if(stillOld())return false;fresh();cur=id;heldTable='';tab='pos';return true};
+let pendOpen=false;
+document.addEventListener('click',e=>{if(e.target.closest?.('#held button'))pendOpen=false},true);
 function drawPending(o){
-  const box=$('#held');if(box.parentElement!==$('#ticket'))$('#ticket').prepend(box);
+  const box=$('#held'),seg=$('[name=type]').closest('.seg');if(box.previousElementSibling!==seg)seg.after(box);
+  let pb=$('#pendbtn');if(!pb){pb=document.createElement('button');pb.type='button';pb.id='pendbtn';pb.dataset.a='pend';seg.append(pb)}
   const same=x=>o.phone&&x.phone===o.phone;
   const place=x=>isDine(x)&&x.table?+x.table.slice(1):999;
   const all_=open().filter(x=>x.lines.length).sort((a,b)=>!!same(b)-!!same(a)||place(a)-place(b)||(a.seq||a.at)-(b.seq||b.at));
   const list=all_;
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
+  const count=pendingEntries(list).length;if(!count)pendOpen=false;
+  pb.disabled=!count;pb.textContent='Payment pending'+(count?' ('+count+')':'');pb.setAttribute('aria-expanded',pendOpen);
+  pb.style.cssText='flex:1;min-width:0;font-weight:700;line-height:1.2;'+(count?'background:#fff4cc;border:2px solid #e8a100;color:#1f2328':'');
+  if(!pendOpen)box.style.display='none';
   box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${pendingEntries(list).length} order${pendingEntries(list).length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" data-id="${esc(e.x.id)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">${esc(title(e.x))}${ownTake(e.x)?'':' (including takeaway)'} · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':title(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
 }
 let heldTable=''; // table of the order just saved: tapping it again starts another bill
@@ -4006,7 +4013,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.30';
+const APP_VERSION='7.31';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4086,6 +4093,7 @@ const actions={
   pickno:()=>tablePicked('Takeaway',''),
   takedone:()=>{if(order().lines.length)holdOrder();else{fresh();render()}},
   take:(b,d)=>{b.blur();toggleTake(+d.i)},
+  pend:b=>{pendOpen=!pendOpen;b.blur();render()},
   diet:(b,d)=>{diet=d.id;b.blur();render()},
   pickbill:(b,d)=>{const o=order(),then=afterTable;afterTable=null;o.table=d.t;o.toBill=d.id;o.askedTable=true;keep(o);$('#dlg').close();then?.();render()},
   newbill:(b,d)=>{if(order().id||order().table!==d.t){fresh();const o=order();o.type='Dine-in';o.table=d.t;keep(o)}b.blur();render()},

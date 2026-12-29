@@ -108,7 +108,7 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 #items .tile .nm{overflow-wrap:break-word}
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
 @media(max-width:560px){#items .tile{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items .tile{font-size:14px}}
-#kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.mpick{display:flex!important;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:17px}.mpick input{width:22px;height:22px;flex:none;margin:0}.mpick .grow{flex:1}.kcard{display:flex;flex-direction:column}.khead{display:flex;align-items:center;gap:8px}.khead .otype{margin:0;font-size:13px;white-space:normal;line-height:1.2}.qno{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;border:2px solid var(--fg)}.qno.first{background:var(--non);border-color:var(--non);color:#fff}.kflag{min-height:22px;margin:4px 0}.kflag .prio{margin:0}.kcard ul{flex:1;padding-left:18px}.kbtns{display:flex;flex-wrap:wrap;gap:8px}.kbtns button{flex:1 1 70px;margin:0;min-height:44px;padding:8px 6px}.kbtns .kdone{flex-basis:100%;text-align:center}.otype.pack{background:var(--acc);color:var(--on)}
+#kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.mpick{display:flex!important;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:17px}.mpick input{width:22px;height:22px;flex:none;margin:0}.mpick .grow{flex:1}.acts{display:flex!important;flex-wrap:nowrap!important;gap:6px!important}.acts button{flex:1 1 auto!important;min-width:0;white-space:nowrap;font-size:13px!important;padding:6px 4px!important;min-height:38px!important}.kcard{display:flex;flex-direction:column}.khead{display:flex;align-items:center;gap:8px}.khead .otype{margin:0;font-size:13px;white-space:normal;line-height:1.2}.qno{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;border:2px solid var(--fg)}.qno.first{background:var(--non);border-color:var(--non);color:#fff}.kflag{min-height:22px;margin:4px 0}.kflag .prio{margin:0}.kcard ul{flex:1;padding-left:18px}.kbtns{display:flex;flex-wrap:wrap;gap:8px}.kbtns button{flex:1 1 70px;margin:0;min-height:44px;padding:8px 6px}.kbtns .kdone{flex-basis:100%;text-align:center}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
 #misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 8px;margin:0}#xbox .ln input.nm{flex:1;width:0;min-width:0;padding:6px 8px}#xqty{min-width:22px;text-align:center}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
 #logo{height:44px;max-width:110px;object-fit:contain;border-radius:8px;margin-right:8px}#logo[hidden]{display:none}nav h1{font-size:23px;flex:1 1 0}@media(max-width:600px){nav h1{font-size:18px;white-space:normal;line-height:1.2}#logo{height:38px;max-width:70px}}
@@ -180,7 +180,10 @@ nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;heigh
 @media(max-width:560px){#items .tacts{gap:5px}#items .tacts button{padding:4px 8px}#items .tacts .oos{font-size:11.5px;padding:4px 6px}}
 #slotbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#slotbar button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}#avail{margin-left:auto}
 #alerts .note{margin-bottom:8px}#alerts select,#availlist select{width:auto}#availlist{max-height:55vh;overflow:auto;min-width:min(520px,80vw)}#availlist .row{padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
-button.danger,#cxl{color:var(--non);border-color:var(--non)}.mt td,.mt th{text-align:center}.mt td:first-child{text-align:left}.mt input[type=checkbox]{width:22px;height:22px}.voided{border:3px solid var(--non)}
+button.danger,#cxl{color:var(--non);border-color:var(--non)}
+:where(#dlg,#maildlg,#page,#ticket,.panel) button:not(.pri,.on,.danger,.oos,.x,#cxl){border-style:solid;border-width:1.5px;border-color:var(--acc);background-color:var(--soft)}
+:where(#page) .cresults button{border-width:0 0 1px}
+#dlg:has(#splitbox){width:min(640px,96vw)}#splitbox{display:grid;grid-template-columns:1fr 1fr;gap:8px}.scol{border:2px dashed var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:160px}.scol.over{border-color:var(--acc);background:var(--soft)}#splitbox .sitem{display:flex;align-items:center;gap:4px;text-align:left;padding:4px 6px;min-height:46px;font-size:14px;line-height:1.25;cursor:grab;user-select:none;-webkit-user-select:none}#splitbox .grip{touch-action:none;padding:10px 4px;font-size:18px}#splitbox .grow{flex:1;min-width:0;overflow-wrap:anywhere}.sempty{text-align:center;margin:20px 0}.stotal{display:flex;justify-content:space-between;margin-top:auto;font-size:15px}.sghost{position:fixed;transform:translate(-50%,-120%);pointer-events:none;z-index:99;background:var(--acc);color:var(--on);border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}.mt td,.mt th{text-align:center}.mt td:first-child{text-align:left}.mt input[type=checkbox]{width:22px;height:22px}.voided{border:3px solid var(--non)}
 #items .tile .tacts .oos.ico{flex:0 0 36px;width:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;margin-right:auto}
 @media(max-width:600px){#items .tile .tacts{flex-wrap:wrap}#items .tile .tacts .oos:not(.ico){flex:1 0 100%}}
 </style>
@@ -3383,15 +3386,59 @@ function moveDialog(){
   const o=order();if(!o.lines.length){say('Add dishes first.');return}
   dialog(`<b>Move ${esc(where(o))} to</b><div class="row gap">${tableNames().map(t=>`<button data-a="moveto" data-t="${t}" ${tableOrder(t)?'disabled':''}>${t}</button>`).join('')}</div><p class="mut">Occupied tables are greyed out. To join them, use Merge tables.</p><button data-a="closedlg">Close</button>`);
 }
+let splitQty=[],splitFor='';
+const splitSig=o=>o.id+'|'+o.lines.map(l=>l.code+':'+l.qty).join();
 function splitDialog(){
   const o=order();if(!o.lines.length){say('Add dishes first.');return}
-  dialog(`<b>Split by dish</b><p class="mut">Enter how many of each dish go on the second bill.</p>${o.lines.map((l,i)=>l.code==='PACK'?'':`<div class="row gap"><span class="grow">${esc(l.name)}${l.comp?' (complimentary)':''} (${l.qty})</span><input type="number" min="0" max="${l.qty}" data-split="${i}" value="0" style="width:80px"></div>`).join('')}<div class="row gap"><button data-a="dosplit" class="pri">Make second bill</button><button data-a="closedlg">Close</button></div><hr><b>Or share equally</b><div class="row gap"><input id="ways" type="number" min="2" max="20" value="2" style="width:80px"> people <button data-a="share">Show each share</button></div><div id="shares" class="qr"></div>`);
+  splitQty=o.lines.map(()=>0);splitFor=splitSig(o);
+  dialog(`<b>Split the bill</b><p class="mut">Tap a dish to move one to the other bill, or drag it across by ⠿.</p><div id="splitbox">${splitCols()}</div><p id="spliterr" class="neg" role="alert"></p><div class="row gap"><button data-a="dosplit" class="pri">Make two bills</button><button data-a="closedlg">Close</button></div><hr><b>Or share equally</b><div class="row gap"><input id="ways" type="number" min="2" max="20" value="2" style="width:80px"> people <button data-a="share">Show each share</button></div><div id="shares" class="qr"></div>`);
 }
+function splitCols(){
+  const o=order();
+  return[0,1].map(side=>{
+    const lines=o.lines.map((l,i)=>({...l,i,qty:side?splitQty[i]:l.qty-splitQty[i]})).filter(l=>l.qty>0),dishes=lines.filter(l=>l.code!=='PACK');
+    return`<div class="scol" data-side="${side}"><b>${side?'Second bill':'First bill'}</b>${dishes.map(l=>`<button type="button" class="sitem" data-i="${l.i}" data-side="${side}" aria-label="Move one ${esc(l.name)} to the ${side?'first':'second'} bill"><span class="grip" aria-hidden="true">⠿</span><span class="grow">${l.qty} × ${esc(l.name)}${l.comp?' (complimentary)':''}</span><span aria-hidden="true">${side?'←':'→'}</span></button>`).join('')||'<p class="mut sempty">Move dishes here</p>'}<div class="stotal"><span>Total</span><b>${money(dishes.length?totals({...o,lines}).total:0)}</b></div></div>`;
+  }).join('');
+}
+function splitMove(i,side){
+  const l=order().lines[i];if(!l)return;
+  splitQty[i]=Math.min(l.qty,Math.max(0,splitQty[i]+(side?-1:1)));
+  $('#splitbox').innerHTML=splitCols();$('#spliterr').textContent='';
+}
+/* drag with a finger (by the grip) or a mouse (anywhere on the dish) */
+let drag=null,dragged=0;
+document.addEventListener('pointerdown',e=>{
+  const item=e.target.closest?.('#splitbox .sitem');dragged=0;
+  if(!item||e.button>0||(e.pointerType==='touch'&&!e.target.closest('.grip')))return;
+  drag={i:+item.dataset.i,side:+item.dataset.side,x:e.clientX,y:e.clientY,label:item.querySelector('.grow').textContent,ghost:null};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.ghost=document.createElement('div');drag.ghost.className='sghost';drag.ghost.textContent='1 × '+drag.label.replace(/^\d+ × /,'');$('#dlg').appendChild(drag.ghost)}
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.scol');
+  document.querySelectorAll('.scol').forEach(c=>c.classList.toggle('over',c===over&&+c.dataset.side!==drag.side));
+});
+const dragEnd=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(!d.ghost)return;
+  d.ghost.remove();dragged=Date.now();
+  const over=e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.scol');
+  document.querySelectorAll('.scol').forEach(c=>c.classList.remove('over'));
+  if(over&&+over.dataset.side!==d.side)splitMove(d.i,d.side);
+};
+document.addEventListener('pointerup',dragEnd);
+document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('click',e=>{
+  const item=e.target.closest?.('#splitbox .sitem');
+  if(item&&Date.now()-dragged>300)splitMove(+item.dataset.i,+item.dataset.side);
+});
 function doSplit(){
   const o=order(),moved=[],sent={...(o.sent||{})},newSent={};
-  const counts=o.lines.map((l,i)=>Math.min(l.qty,Math.max(0,Math.floor(+$(`[data-split="${i}"]`)?.value||0))));
+  if(splitSig(o)!==splitFor){splitDialog();return} // the order changed while this was open
+  const counts=o.lines.map((l,i)=>Math.min(l.qty,splitQty[i]||0));
   const n=counts.reduce((a,b)=>a+b,0);
-  if(!n||n===o.lines.reduce((a,l)=>a+(l.code==='PACK'?0:l.qty),0)){say('Move at least one dish, and leave at least one.');return}
+  if(!n||n===o.lines.reduce((a,l)=>a+(l.code==='PACK'?0:l.qty),0)){$('#spliterr').textContent='Move at least one dish across, and leave at least one.';return}
   o.lines.forEach((l,i)=>{const q=counts[i];if(!q)return;moved.push({...l,qty:q});l.qty-=q;
     const s=l.nokot?0:Math.min(q,sent[l.name]||0);if(s){sent[l.name]-=s;newSent[l.name]=(newSent[l.name]||0)+s}});
   o.lines=o.lines.filter(l=>l.qty);o.sent=sent;keep(o);
@@ -3845,7 +3892,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.12';
+const APP_VERSION='7.14';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */

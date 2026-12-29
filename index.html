@@ -197,6 +197,8 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 #items .tile .tacts .oos.ico{flex:0 0 36px;width:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;margin-right:auto}
 @media(max-width:600px){#items .tile .tacts{flex-wrap:wrap}#items .tile .tacts .oos:not(.ico){flex:1 0 100%}}
 html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),html body select,html body textarea{border:1.5px solid #848c96}
+input.hasx,textarea.hasx{padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23848c96'/%3E%3Cpath d='M6.5 6.5l7 7m0-7l-7 7' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important}
+#tables button[data-flag=ready]::after{background:#188038!important}#reminders .note.isready{border:2px solid #188038}.kcard button.ready{background:#188038;border-color:#188038;color:#fff}
 </style>
 </head>
 <body>
@@ -3142,11 +3144,15 @@ function drawAvail(){
 /* kitchen reminders: not sent after 5 minutes, not served after 15, then every 5 minutes until done or snoozed */
 const REMIND=5*6e4,LATE=15*6e4,snoozed={},buzzed={};
 function kitchenDue(now){
-  return open().flatMap(o=>{const out=[],waiting=(o.kots||[]).filter(k=>!k.servedAt&&k.items.some(i=>i.qty>0));
+  const ready_=all().filter(o=>!o.void&&!o.cancelled).flatMap(o=>{
+    const ks=cooking(o).filter(k=>k.readyAt&&!k.servedAt&&!k.noteOnly&&now-k.at<864e5);if(!ks.length)return[];
+    const ids=ks.map(k=>k.id).join(),dishes=ks.flatMap(k=>k.items.map(i=>i.qty+' × '+i.name)).join(', ');
+    return[{o,key:o.id+':ready:'+ids,ready:ids,text:'food is ready to collect: '+dishes,mins:Math.floor((now-Math.min(...ks.map(k=>k.readyAt)))/6e4)}]});
+  return ready_.concat(open().flatMap(o=>{const out=[],waiting=(o.kots||[]).filter(k=>!k.servedAt&&!k.readyAt&&k.items.some(i=>i.qty>0));
     if(toSend(o)&&now-(o.unsentAt||o.at)>=REMIND)out.push({o,key:o.id+':send',text:'not yet sent to the kitchen',mins:Math.floor((now-(o.unsentAt||o.at))/6e4)});
     if(waiting.length){const at=Math.min(...waiting.map(k=>k.at));if(now-at>LATE)out.push({o,key:o.id+':serve',text:'not yet served',mins:Math.floor((now-at)/6e4)})}
-    return out}).concat(all().filter(o=>(o.paidAt||o.due?.kind==='later')&&!o.void&&!o.cancelled).flatMap(o=>{
-      const since=o.paidAt||o.due.at,late=cooking(o).some(k=>!k.servedAt&&!k.noteOnly&&now-k.at<864e5);
+    return out})).concat(all().filter(o=>(o.paidAt||o.due?.kind==='later')&&!o.void&&!o.cancelled).flatMap(o=>{
+      const since=o.paidAt||o.due.at,late=cooking(o).some(k=>!k.servedAt&&!k.readyAt&&!k.noteOnly&&now-k.at<864e5);
       return late&&now-since>=REMIND?[{o,key:o.id+':paid',paid:true,text:(o.paidAt?'bill paid':'pay later')+', but not marked served. Was it served?',mins:Math.floor((now-since)/6e4)}]:[]})).filter(x=>!(snoozed[x.key]>now));
 }
 function buzz(){
@@ -3157,7 +3163,7 @@ function drawReminders(){
   let box=$('#reminders');
   if(!box){box=document.createElement('div');box.id='reminders';box.setAttribute('role','alert');document.body.append(box)}
   const now=Date.now(),due=ready&&!isChef()&&serverRole()!=='cleaner'?kitchenDue(now):[];
-  const html=due.map(x=>`<div class="note"><b>⏰ ${esc(where(x.o))}: ${x.text} (${x.mins} min)</b><div class="row gap">${x.paid?`<button class="pri" data-a="remserved" data-id="${esc(x.o.id)}">Yes, served</button>`:`<button class="pri" data-a="remopen" data-id="${esc(x.o.id)}">Open order</button>`}<button data-a="remsnooze" data-key="${esc(x.key)}">Snooze 5 min</button></div></div>`).join('');
+  const html=due.map(x=>`<div class="note${x.ready?' isready':''}"><b>${x.ready?'🔔':'⏰'} ${esc(where(x.o))}: ${esc(x.text)} (${x.mins} min)</b><div class="row gap">${x.ready?`<button class="pri" data-a="remserved" data-id="${esc(x.o.id)}" data-k="${esc(x.ready)}">Served</button>`:x.paid?`<button class="pri" data-a="remserved" data-id="${esc(x.o.id)}">Yes, served</button>`:`<button class="pri" data-a="remopen" data-id="${esc(x.o.id)}">Open order</button>`}<button data-a="remsnooze" data-key="${esc(x.key)}">Snooze 5 min</button></div></div>`).join('');
   if(box.dataset.h!==html)box.innerHTML=box.dataset.h=html;
   const ring=due.filter(x=>!(now-buzzed[x.key]<REMIND));
   if(ring.length){ring.forEach(x=>buzzed[x.key]=now);buzz()}
@@ -3322,8 +3328,8 @@ const needBill=o=>{if(o.type!=='Takeaway'||!o.table||o.paidAt)return false;const
 const tableOrder=t=>tableBills(t)[0];
 /* open takeaways with no table: listed under the Takeaway tile like bills under a table */
 /* blinking badge: red = not sent to the kitchen, amber = sent but not served */
-const flag=list=>{const f=list.some(toSend)?'send':list.some(x=>(x.kots||[]).some(k=>!k.servedAt&&k.items.some(i=>i.qty>0)))?'serve':'';
-  return f?` data-flag="${f}" title="${f==='send'?'Not sent to kitchen':'Not served'}"`:''};
+const flag=list=>{const f=list.some(x=>(x.kots||[]).some(k=>k.readyAt&&!k.servedAt))?'ready':list.some(toSend)?'send':list.some(x=>(x.kots||[]).some(k=>!k.servedAt&&k.items.some(i=>i.qty>0)))?'serve':'';
+  return f?` data-flag="${f}" title="${f==='ready'?'Ready to collect':f==='send'?'Not sent to kitchen':'Not served'}"`:''};
 const takeBills=()=>open().filter(x=>x.type==='Takeaway'&&!x.table&&x.lines.length).sort((a,b)=>(a.seq||a.at)-(b.seq||b.at));
 const billsTag=t=>{const n=tableBills(t).length;return n?` · ${n} bill${n>1?'s':''}`:''};
 /* a dine-in order always needs a table */
@@ -3864,7 +3870,7 @@ function kitchenStatus(o,changes){
   if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
   else if(sent.length){
     cls='sent';
-    text=sent.every(k=>k.servedAt)?'✓ Served at '+tm(servedAt(o)):sent.every(k=>k.done)?'✓ Ready to serve':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
+    text=sent.every(k=>k.servedAt)?'✓ Served at '+tm(servedAt(o)):sent.every(k=>k.done)?'✓ Ready to collect':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
   }
   s.textContent=text;s.className=cls;
   $('#sbtn').hidden=isChef()||!!changes||!sent.some(k=>!k.servedAt);
@@ -3923,7 +3929,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())retur
 function drawKitchen(){
   const list=all().flatMap(o=>cooking(o).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.cancelled&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
-  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':'Served'}</button>`}${k.done?'<b class="kdone">Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
+  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':'Served'}</button>`}${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -4200,7 +4206,22 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.41';
+const APP_VERSION='7.43';
+/* a clear button (×) at the right end of every text box that has something in it */
+const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
+/* not on the dish quantity and rate: emptying those would remove the dish or make it free */
+const xable=e=>e?.matches?.(XBOX)&&!e.readOnly&&!e.disabled&&e.dataset.qty===undefined&&e.dataset.rate===undefined;
+const xmark=e=>e.classList.toggle('hasx',!!(xable(e)&&e.value!==''));
+const xsweep=()=>document.querySelectorAll(XBOX).forEach(xmark);
+setInterval(xsweep,250); // boxes are also filled by the app, which raises no event
+document.addEventListener('input',e=>{if(e.target.matches?.(XBOX))xmark(e.target)});
+document.addEventListener('pointerdown',e=>{
+  const box=e.target;if(!box.classList?.contains('hasx')||e.button>0)return;
+  if(box.getBoundingClientRect().right-e.clientX>34)return;
+  e.preventDefault();box.value='';box.focus();
+  ['input','change'].forEach(t=>box.dispatchEvent(new Event(t,{bubbles:true})));
+  xmark(box);
+},true);
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4349,7 +4370,7 @@ const actions={
     location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' '+d.subject)+'&body='+encodeURIComponent(text)},
   remsnooze:(b,d)=>{snoozed[d.key]=Date.now()+REMIND;delete buzzed[d.key];drawReminders()},
   remopen:(b,d)=>{if(openOrder(d.id))render()},
-  remserved:(b,d)=>{const o=data.orders[d.id];if(!o||stillOld())return;o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});put('orders',o);render();drawReminders();toast('Marked served.')},
+  remserved:(b,d)=>{const o=data.orders[d.id];if(!o||stillOld())return;o.kots=(o.kots||[]).map(k=>k.servedAt||d.k&&!d.k.split(',').includes(k.id)?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});put('orders',o);render();drawReminders();toast('Marked served.')},
   servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render();drawReminders()},
   yearly:async b=>{if(!db){say('Yearly figures need the Google Sheet connection.');return}
     b.disabled=true;b.textContent='Reading the Sheet…';
@@ -4364,7 +4385,7 @@ const actions={
   southadd:()=>{if(!ready||!isOwner())return;const have=new Set(cfg.menu.flatMap(m=>[m.code,m.name.toLowerCase()]));
     const add=SOUTH.split('\n').map(r=>r.split('|')).filter(([c,n])=>!have.has(c)&&!have.has(n.toLowerCase())).map(([code,name,price,cat])=>({code,name,price:+price,cat,veg:true,recipe:[],slots:[]}));
     if(add.length){cfg.menu=[...cfg.menu,...add];saveCfg()}say(add.length?add.length+' dishes added. Please check their prices.':'These dishes are already on your menu.');render()},
-  ready:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true}:k);put('orders',o);render()},
+  ready:(b,d)=>{const o=data.orders[d.id];if(!o||stillOld())return;o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,readyAt:Date.now(),readyBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render();toast('Marked ready. The waiter is told.')},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},
   reject:(b,d)=>{drop('requests',d.id);render()},

@@ -217,7 +217,7 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 <button id="hold">Save and start next order</button>
 </div>
 <div class="menu">
-<input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div id="slotbar"></div><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
+<input id="search" placeholder="Search dish or code, press Enter to add (F4)"><div id="slotbar"></div><div id="dietbar" class="row gap" role="group" aria-label="Veg or non-veg"></div><div class="shelf"><div id="cats"></div><div id="items"></div></div></div>
 </div>
 <button id="jump" class="pri" disabled></button>
 </section>
@@ -3230,7 +3230,12 @@ const noTable=o=>isDine(o)?!tableNames().includes(o.table):o.type==='Takeaway'&&
 let afterTable=null;
 function askTable(then){
   afterTable=then;const take=order().type==='Takeaway',o=order();
-  if(needBill(o)){dialog(`<b>Takeaway: add to which bill?</b><div class="row gap" style="flex-wrap:wrap">${tableBills(o.table).filter(x=>x.lines.length).map(x=>`<button data-a="pickbill" data-id="${esc(x.id)}">${esc(o.table)} Bill ${tableBills(o.table).indexOf(x)+1} · ${money(totals(x).total)}</button>`).join('')}</div><div class="row gap"><button data-a="pickno">No table</button><button data-a="closedlg">Back</button></div>`);return}
+  if(take){
+    const btns=tableNames().flatMap(t=>{
+      const all=tableBills(t),bills=all.filter(x=>x.lines.length);
+      return bills.length?bills.map(x=>`<button data-a="pickbill" data-t="${t}" data-id="${esc(x.id)}">${t} Bill ${all.indexOf(x)+1} · ${money(totals(x).total)}</button>`):[`<button data-a="picktable" data-t="${t}">${t} · free</button>`];
+    }).join('');
+    dialog(`<b>${needBill(o)?'Takeaway: add to which bill?':'Takeaway: link to a table?'}</b><div class="row gap" style="flex-wrap:wrap">${btns}</div><p class="mut">Optional. Pick a bill or table if the customer is sitting there.</p><div class="row gap"><button class="pri" data-a="pickno">No table</button><button data-a="closedlg">Back</button></div>`);return}
   dialog(`<b>${take?'Takeaway: link to a table?':'Which table?'}</b><div class="row gap" style="flex-wrap:wrap">${tableNames().map(t=>`<button data-a="picktable" data-t="${t}">${t}${take?'':billsTag(t)}</button>`).join('')}</div><p class="mut">${take?'Optional. Pick a table if the customer is sitting at one.':'A table with an open bill can take a second one. To add dishes to the open bill, tap Back and pick the table above the order.'}</p><div class="row gap">${take?'<button class="pri" data-a="pickno">No table</button>':'<button data-a="picktake">It is a takeaway</button>'}<button data-a="closedlg">Back</button></div>`);
 }
 function tablePicked(type,table){
@@ -3588,11 +3593,14 @@ function render(){
 function drawRequests(){
   $('#requests').innerHTML=Object.values(data.requests).sort((a,b)=>a.at-b.at).map(r=>`<div class="note"><b>New order from table ${esc(r.table.slice(1))}</b><div>${r.items.map(i=>`${i.qty} × ${esc(cfg.menu.find(m=>m.code===i.code)?.name||i.code)}`).join(', ')}${r.note?' · '+esc(r.note):''}</div><div class="row gap"><button class="pri" data-a="accept" data-id="${r.id}">Accept and send to kitchen</button><button data-a="reject" data-id="${r.id}">Reject</button></div></div>`).join('');
 }
+let diet='all';
+const dietOk=x=>diet==='all'||!!x.veg===(diet==='veg');
 function drawPos(){
-  const o=order(),m=menu(),shown=m.filter(inView),cats=['All',...new Set([...shown].sort((a,b)=>!!b.combo-!!a.combo).map(x=>x.cat))];
+  const o=order(),m=menu(),inSlot=m.filter(inView),shown=inSlot.filter(dietOk),cats=['All',...new Set([...shown].sort((a,b)=>!!b.combo-!!a.combo).map(x=>x.cat))];
   if(!cats.includes(cat))cat='All';
   const gone=m.filter(isShort).length;
   $('#slotbar').innerHTML=[['now','Served now'],...slots().map(s=>[s.id,s.name]),['all','Full menu']].map(([id,n])=>`<button data-a="slot" data-id="${id}" class="${slotView===id?'on':''}">${esc(n)}</button>`).join('')+`<button id="avail" data-a="slot" data-id="out" class="${slotView==='out'?'on':''}">Out of stock${gone?' ('+gone+')':''}</button>`;
+  $('#dietbar').innerHTML=[['all','Veg + Non-veg',''],['veg','Veg','#1a7f37'],['non','Non-veg','#b3261e']].map(([id,n,c])=>`<button data-a="diet" data-id="${id}" aria-pressed="${diet===id}" style="${diet===id?'border:2.5px solid var(--acc);font-weight:700':''}">${c?`<span aria-hidden="true" style="color:${c}">● </span>`:''}${n}</button>`).join('');
   $('#cxl').hidden=!o.lines.length;
   document.querySelectorAll('[name=type]').forEach(r=>r.checked=r.value===(o.type||'Dine-in'));
   drawRepeat(o);setv('#email',o.email||'');setv('#table',o.table||'');setv('#customer',o.customer||'');setv('#phone',o.phone||'');setv('#note',o.note||'');setv('#address',o.address||'');$('#address').hidden=o.type!=='Delivery';$('#table').parentElement.style.display=o.type==='Delivery'?'none':'';$('#packrow').hidden=isDine(o)||!packCharge();$('#pack').checked=!o.noPack;$('#packrow span').textContent='Add packing charge ₹'+packCharge();$('#phone').placeholder='Phone no.';setv('#disc',o.disc||0);
@@ -3600,10 +3608,10 @@ function drawPos(){
   drawPending(o);
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}"><span>${esc(c)}</span><span class="mut">${c==='All'?shown.length:shown.filter(x=>x.cat===c).length}</span></button>`).join('');
   const q=search.toLowerCase();
-  $('#items').innerHTML=(q?m:shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).sort((a,b)=>!!b.combo-!!a.combo).map(x=>{
+  $('#items').innerHTML=(q?m.filter(dietOk):shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).sort((a,b)=>!!b.combo-!!a.combo).map(x=>{
     const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
     return`<div class="tile ${x.combo?'combo':''} ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${x.combo?comboLabel(x):esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${mealHint(x)?`<small class="meal">${esc(mealHint(x))}</small>`:''}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
-  if(slotView==='out'&&!q&&!shown.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
+  if(slotView==='out'&&!q&&!inSlot.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
   for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
   const mine=dine&&o.table?tableBills(o.table):[];
@@ -3953,7 +3961,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.20';
+const APP_VERSION='7.22';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4031,7 +4039,8 @@ const actions={
   kot:function send(){const o=order();if(o.lines.length&&noTable(o)){askTable(send);return}sendKitchen(o,true);render()},
   picktable:(b,d)=>tablePicked(order().type==='Takeaway'?'Takeaway':'Dine-in',d.t),
   pickno:()=>tablePicked('Takeaway',''),
-  pickbill:(b,d)=>{const o=order(),then=afterTable;afterTable=null;o.toBill=d.id;keep(o);$('#dlg').close();then?.();render()},
+  diet:(b,d)=>{diet=d.id;b.blur();render()},
+  pickbill:(b,d)=>{const o=order(),then=afterTable;afterTable=null;o.table=d.t;o.toBill=d.id;o.askedTable=true;keep(o);$('#dlg').close();then?.();render()},
   newbill:(b,d)=>{if(order().id||order().table!==d.t){fresh();const o=order();o.type='Dine-in';o.table=d.t;keep(o)}b.blur();render()},
   picktake:()=>{const o=order();o.type='Takeaway';o.table='';keep(o);render();askTable(afterTable)},
   settle:()=>askPaid(),

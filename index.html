@@ -3173,14 +3173,38 @@ function keep(o){
   if(!o.id){if(!o.lines.length)return;o.id=cur=uid('o');o.at=Date.now();draft=blank()}
   put('orders',o);
 }
-function fresh(){if($('#ticket')?.contains(document.activeElement))document.activeElement.blur();cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
+const joinedTo={};
+function joinTable(o){
+  if(!o?.id||!o.table||o.paidAt||o.type==='Delivery'||db?.stale?.())return o;
+  const dine=tableBills(o.table).filter(x=>x.lines.length),takes=takeawaysAt(o.table);
+  if(dine.length!==1||!takes.length)return o;
+  takes.forEach(x=>joinedTo[x.id]=dine[0].id);
+  mergeInto(dine[0],takes.map(x=>x.id));
+  return dine[0];
+}
+function fresh(){if(cur&&data.orders[cur])joinTable(data.orders[cur]);if($('#ticket')?.contains(document.activeElement))document.activeElement.blur();cur=null;draft=blank();$('#given').value='';$('#method').value='Cash';search='';$('#search').value=''}
 const orderRef=o=>'ORD-'+ymd(o.at||Date.now()).slice(5).split('-').reverse().join('')+'-'+o.id.slice(-4).toUpperCase();
+/* takeaways linked to a table with one dine-in bill are shown with it */
+const takeawaysAt=t=>open().filter(x=>x.type==='Takeaway'&&x.table===t&&x.lines.length);
+function pendingEntries(list){
+  const done=new Set(),out=[];
+  list.forEach(x=>{
+    if(done.has(x.id))return;
+    const t=x.table,dine=t&&x.type!=='Delivery'?tableBills(t).filter(y=>y.lines.length):[],takes=dine.length===1?takeawaysAt(t):[];
+    if(takes.length){[dine[0],...takes].forEach(y=>done.add(y.id));out.push({x:dine[0],takes})}
+    else{done.add(x.id);out.push({x})}
+  });
+  return out;
+}
+const openOrder=id=>{if(stillOld())return false;fresh();cur=id;heldTable='';tab='pos';return true};
 function drawPending(o){
   const box=$('#held');if(box.parentElement!==$('#ticket'))$('#ticket').prepend(box);
   const same=x=>o.phone&&x.phone===o.phone;
-  const list=open().filter(x=>x.lines.length&&x.id!==o.id).sort((a,b)=>!!same(b)-!!same(a));
+  const place=x=>isDine(x)&&x.table?+x.table.slice(1):999;
+  const all_=open().filter(x=>x.lines.length).sort((a,b)=>!!same(b)-!!same(a)||place(a)-place(b)||a.at-b.at);
+  const list=all_;
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
-  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+list.map(x=>`<button data-open="${esc(x.id)}" style="width:100%;text-align:left;color:#1f2328;background:#fff">${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}</button>`).join(''):'';
+  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">Table ${esc(e.x.table)} (including takeaway) · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${isDine(x)&&x.keepPack?' (including takeaway)':''}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
 }
 let heldTable=''; // table of the order just saved: tapping it again starts another bill
 function holdOrder(){
@@ -3189,7 +3213,9 @@ function holdOrder(){
   const done=progress('Creating order…');
   keep(o);
   const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
-  heldTable=isDine(o)?o.table:'';fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
+  heldTable=isDine(o)?o.table:'';const id=o.id;fresh();render();done();
+  const into=!data.orders[id]&&data.orders[joinedTo[id]];
+  toast(into?'Takeaway added to the Table '+into.table+' bill. Payment pending: '+money(totals(into).total):msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
 }
 const tableBills=t=>open().filter(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
 const tableOrder=t=>tableBills(t)[0];
@@ -3242,11 +3268,16 @@ function unsent(o){
 }
 function sendKitchen(o,show){
   const items=unsent(o);if(!items.length){if(show)say('The kitchen already has everything on this order.');return}
-  const k={id:uid('k'),at:Date.now(),items,note:o.note||'',done:false};
-  o.kots=[...(o.kots||[]),k];o.sent={};o.lines.filter(l=>!l.nokot).forEach(l=>o.sent[l.name]=(o.sent[l.name]||0)+l.qty);
+  // dishes that came in as a takeaway go on their own ticket, marked PACK
+  const parcel={...(o.parcel||{})},pack=[],rest=[];
+  items.forEach(i=>{const n=Math.max(0,Math.min(i.qty,parcel[i.name]||0));if(n){pack.push({...i,qty:n});parcel[i.name]-=n}if(i.qty-n)rest.push({...i,qty:i.qty-n})});
+  const ticket=(list,extra)=>({id:uid('k'),at:Date.now(),items:list,note:o.note||'',done:false,...extra});
+  const made=[...(rest.length?[ticket(rest)]:[]),...(pack.length?[ticket(pack,{pack:true})]:[])],k=made[0];
+  delete o.parcel;
+  o.kots=[...(o.kots||[]),...made];o.sent={};o.lines.filter(l=>!l.nokot).forEach(l=>o.sent[l.name]=(o.sent[l.name]||0)+l.qty);
   keep(o);say('Sent to the kitchen.');
   let auto=false;try{auto=localStorage.getItem('hyvs_rs-kotprint')==='1'}catch(e){}
-  if(auto&&show)showText(kotText(o,k));
+  if(auto&&show)showText(made.map(t=>kotText(o,t)).join('\n\n'));
 }
 const where=o=>{
   if((o.type||'Dine-in')!=='Dine-in')return o.type+(o.table?' '+o.table:'');
@@ -3324,7 +3355,8 @@ function showBill(o){
   showText(billText(o),qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,'',lead);
 }
 function askPaid(){
-  const o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
+  let o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
+  if(o.id&&!noTable(o)){const j=joinTable(o);if(j!==o){cur=j.id;o=j;render()}}
   if(noTable(o)){askTable(askPaid);return}
   const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card',...(db?.online?.()||now==='Online'?['Online']:[])];
   dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option ${w===now?'selected':''}>${w}</option>`).join('')}</select></label><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
@@ -3468,9 +3500,15 @@ function mergeDialog(){
 function doMerge(){
   const o=order(),ids=[...document.querySelectorAll('#dlg [data-merge]:checked')].flatMap(b=>b.dataset.merge.split(' '));
   if(!ids.length){$('#mergeerr').textContent='Tick at least one.';return}
+  mergeInto(o,ids);$('#dlg').close();say('Orders merged. The lower discount is kept.');render();
+}
+function mergeInto(o,ids){
   o.sent={...(o.sent||{})};o.kots=[...(o.kots||[])];
   ids.forEach(id=>{
     const x=data.orders[id];if(!x||x.paidAt||x.void)return;
+    if((o.merged||[]).includes(id)){drop('orders',id);return}
+    o.merged=[...(o.merged||[]),id];
+    if(!isDine(x))unsent(x).filter(i=>i.qty>0).forEach(i=>{o.parcel=o.parcel||{};o.parcel[i.name]=(o.parcel[i.name]||0)+i.qty});
     x.lines.forEach(l=>{const same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l})});
     for(const k in x.sent||{})o.sent[k]=(o.sent[k]||0)+x.sent[k];
     // parcel dishes keep their packing charge and stay marked PACK for the kitchen
@@ -3479,7 +3517,7 @@ function doMerge(){
     o.disc=Math.min(o.disc||0,x.disc||0);o.customer=o.customer||x.customer;o.phone=o.phone||x.phone;
     drop('orders',id);
   });
-  keep(o);$('#dlg').close();say('Orders merged. The lower discount is kept.');render();
+  keep(o);
 }
 const tableNames=()=>[...Array(Math.min(60,Math.max(1,cfg.tables||8)))].map((_,i)=>'T'+(i+1));
 
@@ -3901,7 +3939,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.16';
+const APP_VERSION='7.19';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -3991,9 +4029,14 @@ const actions={
     if(totals(o).total!==+d.t){askPaid();return} // the bill changed while the question was open
     $('#method').value=$('#paidby').value;syncPay();$('#dlg').close();complete(+d.t);
   },
-  preview:function bill(){const o=order();if(!o.lines.length){say('Add dishes first.');return}if(noTable(o)){askTable(bill);return}showBill(o)},
+  preview:function bill(){let o=order();if(!o.lines.length){say('Add dishes first.');return}if(noTable(o)){askTable(bill);return}const j=joinTable(o);if(j!==o){cur=j.id;o=j;render()}showBill(o)},
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
   domerge:()=>doMerge(),
+  tablegroup:(b,d)=>{
+    const bill=tableBills(d.t).find(x=>x.lines.length);if(!bill||!openOrder(bill.id))return;
+    joinTable(order());render();
+  },
+
   moveto:(b,d)=>{const o=order();o.table=d.t;o.type='Dine-in';keep(o);$('#dlg').close();render()},
   share:()=>{const n=Math.min(20,Math.max(2,Math.floor(+$('#ways').value)||2)),t=totals(order()).total,each=Math.floor(t/n),last=t-each*(n-1);
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},
@@ -4124,7 +4167,7 @@ document.addEventListener('click',e=>{
     if(h&&stillOld())return;
     if(h&&!again&&!(o.table===d.table&&isDine(o))){fresh();cur=h.id}else if(!h||again){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}
-  else if(d.open){if(stillOld())return;heldTable='';fresh();cur=d.open;tab='pos';render()}
+  else if(d.open){if(stillOld())return;heldTable='';fresh();cur=data.orders[d.open]?d.open:joinedTo[d.open];tab='pos';render()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
   else if(b.id==='hold')holdOrder();
   else if(d.view)showBill(orderById(d.view));

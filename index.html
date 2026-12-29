@@ -87,7 +87,7 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(420px,96vw);max-height:92vh}dialog::backdrop{background:#0008}
 pre{overflow:auto;background:var(--bg);border:1px dashed var(--line);padding:10px;font-size:12px}
 #tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:12px;display:none}
-#mtop[hidden]{display:none}.chilis{display:inline-flex}#cart .chilis button{border:0;background:none;box-shadow:none;padding:4px 3px;min-height:36px;font-size:19px;filter:grayscale(1);opacity:.35}#cart .chilis button.lit{filter:none;opacity:1}#mixbox{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}#mixbox[hidden]{display:none}#mixleft{grid-column:1/-1}@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}#mtop{display:flex;flex-direction:column;gap:9px}.pos>#ticket{order:1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
+#mtop[hidden]{display:none}#tables button[data-flag]{position:relative}#tables button[data-flag]::after{content:"!";position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#d32f2f;color:#fff;font:800 13px/18px system-ui,sans-serif;border:2px solid #fff;animation:blink 1s steps(1) infinite}#tables button[data-flag=serve]::after{background:#ef8f00}@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){#tables button[data-flag]::after{animation:none}}#reminders{position:fixed;left:8px;right:8px;top:8px;z-index:60;max-width:520px;margin:auto;max-height:45vh;overflow:auto}#reminders .note{box-shadow:0 6px 18px #0004;background:#fff8e1;color:#1f2328}[data-pay]:disabled{opacity:.4;cursor:default}.chilis{display:inline-flex}#cart .chilis button{border:0;background:none;box-shadow:none;padding:4px 3px;min-height:36px;font-size:19px;filter:grayscale(1);opacity:.35}#cart .chilis button.lit{filter:none;opacity:1}#mixbox{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}#mixbox[hidden]{display:none}#mixleft{grid-column:1/-1}@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}#mtop{display:flex;flex-direction:column;gap:9px}.pos>#ticket{order:1}.body{padding:10px 10px 84px}#jump:not(:disabled){display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;box-shadow:0 6px 18px #0004}}
 @media(max-width:560px){.shelf{grid-template-columns:minmax(0,1fr)}#cats{flex-direction:row;overflow-x:auto}#cats button{flex:none}#items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .pic{position:relative;overflow:hidden}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#items .pic:has(img),.pic:has(img){width:56px;height:56px;border-radius:14px}.pic{font-style:normal;font-size:26px;line-height:1;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:hsl(var(--h) 80% 55% / .16)}
 #items .tile .nm{flex:1;min-width:0}
@@ -216,7 +216,7 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 <div id="held" class="row"></div>
 <div class="acts"><button data-a="move">Move table</button><button data-a="split">Split bill</button><button data-a="merge">Merge tables</button></div>
 <div id="cart"></div>
-<div id="misc"><div id="xbox" class="panel cl" hidden><div class="ln"><input id="xname" class="nm" maxlength="60" placeholder="Food item" aria-label="Food name"><button data-a="xless" aria-label="Less">−</button><b id="xqty">1</b><button data-a="xmore" aria-label="More">+</button><span class="mut">₹</span><input id="xprice" class="rt" type="number" min="0" step="any" placeholder="Price" aria-label="Price each"><b id="xtot">₹0.00</b></div><div class="one" style="margin-top:8px"><label><input type="checkbox" id="xkot" checked> Kitchen</label><button data-a="xadd" class="pri" style="flex:1">Add to order</button><button data-a="xclose" style="flex:none;width:auto;min-width:72px">Close</button></div></div></div><div><div class="one"><button data-a="xopen" class="pri" aria-label="Add other food" style="flex:0 0 48px;font-size:22px;padding:0">+</button><button data-a="kot" style="flex:1">Send to kitchen</button></div><button id="sbtn" data-a="servedall" class="pri" style="width:100%;margin-top:6px" hidden>Served</button><div id="kstat" role="status"></div></div>
+<div id="misc"><div id="xbox" class="panel cl" hidden><div class="ln"><input id="xname" class="nm" maxlength="60" placeholder="Food item" aria-label="Food name"><button data-a="xless" aria-label="Less">−</button><b id="xqty">1</b><button data-a="xmore" aria-label="More">+</button><span class="mut">₹</span><input id="xprice" class="rt" type="number" min="0" step="any" placeholder="Price" aria-label="Price each"><b id="xtot">₹0.00</b></div><div class="one" style="margin-top:8px"><label><input type="checkbox" id="xkot" checked> Kitchen</label><button data-a="xadd" class="pri" style="flex:1">Add to order</button><button data-a="xclose" style="flex:none;width:auto;min-width:72px">Close</button></div></div></div><div><div class="one"><button data-a="xopen" class="pri" aria-label="Add other food" style="flex:0 0 48px;font-size:22px;padding:0">+</button><button data-a="kot" style="flex:1">Send to kitchen</button><button id="sbtn" data-a="servedall" class="pri" style="flex:1" hidden>Served</button></div><div id="kstat" role="status"></div></div>
 <div id="tot"></div>
 <div class="two"><label>Discount %<input id="disc" type="number" min="0" max="100"></label><label>Order note<input id="note"></label></div>
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
@@ -3123,6 +3123,28 @@ function drawAvail(){
   const l=$('#availlist');if(!l||!$('#dlg').open||(l.contains(document.activeElement)&&document.activeElement.tagName==='SELECT'))return;
   const top=l.scrollTop;l.innerHTML=availRows();l.scrollTop=top;
 }
+/* kitchen reminders: not sent after 5 minutes, not served after 15, then every 5 minutes until done or snoozed */
+const REMIND=5*6e4,LATE=15*6e4,snoozed={},buzzed={};
+function kitchenDue(now){
+  return open().flatMap(o=>{const out=[],waiting=(o.kots||[]).filter(k=>!k.servedAt&&k.items.some(i=>i.qty>0));
+    if(unsent(o).length&&now-(o.unsentAt||o.at)>=REMIND)out.push({o,key:o.id+':send',text:'not yet sent to the kitchen',mins:Math.floor((now-(o.unsentAt||o.at))/6e4)});
+    if(waiting.length){const at=Math.min(...waiting.map(k=>k.at));if(now-at>LATE)out.push({o,key:o.id+':serve',text:'not yet served',mins:Math.floor((now-at)/6e4)})}
+    return out}).filter(x=>!(snoozed[x.key]>now));
+}
+function buzz(){
+  navigator.vibrate?.([200,100,200]);
+  try{const a=new AudioContext(),n=a.createOscillator();n.connect(a.destination);n.frequency.value=880;n.start();n.stop(a.currentTime+.35);n.onended=()=>a.close()}catch(e){}
+}
+function drawReminders(){
+  let box=$('#reminders');
+  if(!box){box=document.createElement('div');box.id='reminders';box.setAttribute('role','alert');document.body.append(box)}
+  const now=Date.now(),due=ready&&!isChef()&&serverRole()!=='cleaner'?kitchenDue(now):[];
+  const html=due.map(x=>`<div class="note"><b>⏰ ${esc(where(x.o))}: ${x.text} (${x.mins} min)</b><div class="row gap"><button class="pri" data-a="remopen" data-id="${esc(x.o.id)}">Open order</button><button data-a="remsnooze" data-key="${esc(x.key)}">Snooze 5 min</button></div></div>`).join('');
+  if(box.dataset.h!==html)box.innerHTML=box.dataset.h=html;
+  const ring=due.filter(x=>!(now-buzzed[x.key]<REMIND));
+  if(ring.length){ring.forEach(x=>buzzed[x.key]=now);buzz()}
+}
+setInterval(drawReminders,15000);
 /* reminders and meal times change with the clock, not only with new data */
 let clockKey='';
 setInterval(()=>{
@@ -3197,6 +3219,7 @@ const packPaise=o=>o.lines.filter(l=>l.code==='PACK').reduce((a,l)=>a+amount(l),
 /* an order is stored only once it has items */
 function keep(o){
   syncPack(o);
+  if(unsent(o).length)o.unsentAt=o.unsentAt||Date.now();else delete o.unsentAt;
   if(!o.id){if(!o.lines.length)return;o.id=cur=uid('o');o.at=Date.now();draft=blank()}
   put('orders',o);
   if(!o.paidAt&&(o.type||'Dine-in')==='Dine-in')stamp(o.table);
@@ -3263,6 +3286,9 @@ const tableBills=t=>open().filter(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in
 const needBill=o=>{if(o.type!=='Takeaway'||!o.table||o.paidAt)return false;const l=tableBills(o.table).filter(x=>x.lines.length);return l.length>1&&!l.some(x=>x.id===o.toBill)};
 const tableOrder=t=>tableBills(t)[0];
 /* open takeaways with no table: listed under the Takeaway tile like bills under a table */
+/* blinking badge: red = not sent to the kitchen, amber = sent but not served */
+const flag=list=>{const f=list.some(x=>unsent(x).length)?'send':list.some(x=>(x.kots||[]).some(k=>!k.servedAt&&k.items.some(i=>i.qty>0)))?'serve':'';
+  return f?` data-flag="${f}" title="${f==='send'?'Not sent to kitchen':'Not served'}"`:''};
 const takeBills=()=>open().filter(x=>x.type==='Takeaway'&&!x.table&&x.lines.length).sort((a,b)=>(a.seq||a.at)-(b.seq||b.at));
 const billsTag=t=>{const n=tableBills(t).length;return n?` · ${n} bill${n>1?'s':''}`:''};
 /* a dine-in order always needs a table */
@@ -3720,9 +3746,9 @@ function drawPos(){
   for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
   const mine=dine&&o.table?tableBills(o.table):[];
   const takes=takeBills(),onTake=o.type==='Takeaway'&&!o.table;
-  $('#tables').innerHTML=`<button data-a="tatile" class="${onTake?'on':takes.length?'busy':''}">Takeaway<small>${takes.length?(takes.length>1?takes.length+' bills · ':'')+money(takes.reduce((a,x)=>a+totals(x).total,0)):'no table'}</small></button>`+tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
-    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'')+
-    (onTake&&takes.length?`<div id="tbills"><b>Takeaway</b>${takes.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newtake" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
+  $('#tables').innerHTML=`<button data-a="tatile"${flag(takes)} class="${onTake?'on':takes.length?'busy':''}">Takeaway<small>${takes.length?(takes.length>1?takes.length+' bills · ':'')+money(takes.reduce((a,x)=>a+totals(x).total,0)):'no table'}</small></button>`+tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}"${flag([...l,...takeawaysAt(n)])} class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
+    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}"${flag([x])} class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'')+
+    (onTake&&takes.length?`<div id="tbills"><b>Takeaway</b>${takes.map((x,i)=>`<button data-open="${esc(x.id)}"${flag([x])} class="${x.id===o.id?'on':''}">Bill ${i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newtake" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub">${spiceBox(o,l,i)}<label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}" title="Remove" aria-label="Remove ${esc(l.name)}" style="font-size:20px">🗑️</button></div></div>`).join(''))(servedMarks(o))||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
@@ -3730,6 +3756,7 @@ function drawTotals(){
   const o=order(),t=totals(o);
   $('#tot').innerHTML=[...(packPaise(o)?[['Items total',t.sub-packPaise(o)],['Packing charge',packPaise(o)]]:[]),['Subtotal',t.sub],['Discount',-t.disc],[`CGST ${t.rate/2}%`,t.half],[`SGST ${t.rate/2}%`,t.half]].map(([a,b])=>`<div class="tot"><span>${a}</span><span>${money(b)}</span></div>`).join('');
   $('#grand').textContent=money(t.total);
+  document.querySelectorAll('[data-pay]').forEach(b=>b.disabled=!t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((paise(g)-t.total)/100).toFixed(2);
 
   const n=o.lines.reduce((a,l)=>a+l.qty,0),j=$('#jump');j.disabled=!n;
@@ -3749,7 +3776,7 @@ function servedMarks(o){
 }
 function kitchenStatus(o,changes){
   const sent=o.kots||[],b=$('[data-a=kot]'),s=$('#kstat'),time=at=>new Date(at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  b.textContent=sent.length?(changes?'Send changes to kitchen':'✓ Sent to kitchen'):'Send to kitchen';
+  b.textContent=sent.length?'Send changes to kitchen':'Send to kitchen';b.hidden=!!sent.length&&!changes;
   let text='',cls='wait';
   if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
   else if(sent.length){
@@ -3757,7 +3784,7 @@ function kitchenStatus(o,changes){
     text=sent.every(k=>k.servedAt)?'✓ Served at '+tm(servedAt(o)):sent.every(k=>k.done)?'✓ Ready to serve':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
   }
   s.textContent=text;s.className=cls;
-  $('#sbtn').hidden=isChef()||!sent.some(k=>!k.servedAt);
+  $('#sbtn').hidden=isChef()||!!changes||!sent.some(k=>!k.servedAt);
 }
 /* payment links made or checked in this session, by order */
 const links={};
@@ -3785,7 +3812,8 @@ async function payAsk(make){
 function syncPay(){
   const method=$('#method').value,o=order(),t=totals(o);
   document.querySelectorAll('[data-pay]').forEach(b=>{b.classList.toggle('on',b.dataset.pay===method);if(b.dataset.pay==='Online')b.hidden=!db?.online?.()||isWaiter()});
-  $('#mixbox').hidden=method!=='Mix';
+  $('#mixbox').hidden=method!=='Mix'||!t.total;
+  if(!t.total){delete $('#upi').dataset.h;$('#upi').innerHTML='';return}
   if(method==='Mix'){
     document.querySelectorAll('.mixamt').forEach(i=>{if(i!==document.activeElement)i.value=mix[i.dataset.p]||''});
     const left=t.total-mixSum(),due=paise(mix.UPI);delete $('#upi').dataset.h;
@@ -4086,7 +4114,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.35';
+const APP_VERSION='7.37';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4221,7 +4249,9 @@ const actions={
     const c=phoneOk(d.phone)&&data.customers['c'+d.phone];if(c&&c.email!==m)put('customers',{...c,email:m});
     const text=$('#dlg pre').textContent;$('#maildlg').close();
     location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' '+d.subject)+'&body='+encodeURIComponent(text)},
-  servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render()},
+  remsnooze:(b,d)=>{snoozed[d.key]=Date.now()+REMIND;delete buzzed[d.key];drawReminders()},
+  remopen:(b,d)=>{if(openOrder(d.id))render()},
+  servedall:()=>{const o=order();o.kots=(o.kots||[]).map(k=>k.servedAt?k:{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'});keep(o);say('Marked served.');render();drawReminders()},
   yearly:async b=>{if(!db){say('Yearly figures need the Google Sheet connection.');return}
     b.disabled=true;b.textContent='Reading the Sheet…';
     try{yearData=await db.yearly()}catch(e){b.disabled=false;b.textContent='Try again';say('Could not read the yearly figures. Check that the new Code.gs is deployed.');return}

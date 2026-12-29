@@ -3254,7 +3254,7 @@ function holdOrder(){
   const done=progress('Creating order…');
   keep(o);
   const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
-  heldTable=isDine(o)?o.table:'';const id=o.id;fresh();render();done();
+  heldTable=isDine(o)?o.table:o.type==='Takeaway'&&!o.table?'TA':'';const id=o.id;fresh();render();done();
   const into=!data.orders[id]&&data.orders[joinedTo[id]];
   toast(into?'Takeaway added to the Table '+into.table+' bill. Payment pending: '+money(totals(into).total):msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
 }
@@ -3262,6 +3262,8 @@ const tableBills=t=>open().filter(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in
 /* a takeaway at a table with two or more bills has to say which bill it goes to */
 const needBill=o=>{if(o.type!=='Takeaway'||!o.table||o.paidAt)return false;const l=tableBills(o.table).filter(x=>x.lines.length);return l.length>1&&!l.some(x=>x.id===o.toBill)};
 const tableOrder=t=>tableBills(t)[0];
+/* open takeaways with no table: listed under the Takeaway tile like bills under a table */
+const takeBills=()=>open().filter(x=>x.type==='Takeaway'&&!x.table&&x.lines.length).sort((a,b)=>(a.seq||a.at)-(b.seq||b.at));
 const billsTag=t=>{const n=tableBills(t).length;return n?` · ${n} bill${n>1?'s':''}`:''};
 /* a dine-in order always needs a table */
 const noTable=o=>isDine(o)?!tableNames().includes(o.table):o.type==='Takeaway'&&(!o.table&&!o.askedTable||needBill(o));
@@ -3276,6 +3278,7 @@ function askTable(then){
     dialog(`<b>${needBill(o)?'Takeaway: add to which bill?':'Takeaway: link to a table?'}</b><div class="row gap" style="flex-wrap:wrap">${btns}</div><p class="mut">Optional. Pick a bill or table if the customer is sitting there.</p><div class="row gap"><button class="pri" data-a="pickno">No table</button><button data-a="closedlg">Back</button></div>`);return}
   dialog(`<b>${take?'Takeaway: link to a table?':'Which table?'}</b><div class="row gap" style="flex-wrap:wrap">${tableNames().map(t=>`<button data-a="picktable" data-t="${t}">${t}${take?'':billsTag(t)}</button>`).join('')}</div><p class="mut">${take?'Optional. Pick a table if the customer is sitting at one.':'A table with an open bill can take a second one. To add dishes to the open bill, tap Back and pick the table above the order.'}</p><div class="row gap">${take?'<button class="pri" data-a="pickno">No table</button>':'<button data-a="picktake">It is a takeaway</button>'}<button data-a="closedlg">Back</button></div>`);
 }
+const startTake=()=>{fresh();Object.assign(order(),{type:'Takeaway',table:'',askedTable:true})};
 function tablePicked(type,table){
   const o=order(),then=afterTable;afterTable=null;o.type=type;o.table=table;o.askedTable=true;delete o.toBill;keep(o);if(needBill(o)){render();askTable(then);return}$('#dlg').close();then?.();render();
 }
@@ -3716,8 +3719,10 @@ function drawPos(){
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=o.type==='Delivery';
   for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
   const mine=dine&&o.table?tableBills(o.table):[];
-  $('#tables').innerHTML=`<button data-a="tatile" class="${o.type==='Takeaway'?'on':''}">Takeaway<small>no table</small></button>`+tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
-    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
+  const takes=takeBills(),onTake=o.type==='Takeaway'&&!o.table;
+  $('#tables').innerHTML=`<button data-a="tatile" class="${onTake?'on':takes.length?'busy':''}">Takeaway<small>${takes.length?(takes.length>1?takes.length+' bills · ':'')+money(takes.reduce((a,x)=>a+totals(x).total,0)):'no table'}</small></button>`+tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
+    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'')+
+    (onTake&&takes.length?`<div id="tbills"><b>Takeaway</b>${takes.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newtake" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub">${spiceBox(o,l,i)}<label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}" title="Remove" aria-label="Remove ${esc(l.name)}" style="font-size:20px">🗑️</button></div></div>`).join(''))(servedMarks(o))||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
@@ -4081,7 +4086,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.34';
+const APP_VERSION='7.35';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4159,7 +4164,10 @@ const actions={
   kot:function send(){const o=order();if(o.lines.length&&noTable(o)){askTable(send);return}sendKitchen(o,true);render()},
   picktable:(b,d)=>tablePicked(order().type==='Takeaway'?'Takeaway':'Dine-in',d.t),
   pickno:()=>tablePicked('Takeaway',''),
-  tatile:b=>{b.blur();const now=order();if(!(now.type==='Takeaway'&&!now.table)){fresh();Object.assign(order(),{type:'Takeaway',table:'',askedTable:true})}render()},
+  tatile:b=>{b.blur();const now=order(),h=takeBills()[0],again=heldTable==='TA'&&!now.id&&!now.lines.length;heldTable='';
+    if(h&&stillOld())return;
+    if(!(now.type==='Takeaway'&&!now.table)){if(h&&!again){fresh();cur=h.id}else startTake()}else if(again)startTake();render()},
+  newtake:b=>{b.blur();if(order().id)startTake();render()},
   takedone:()=>{if(order().lines.length)holdOrder();else{fresh();render()}},
   take:(b,d)=>{b.blur();toggleTake(+d.i)},
   pend:b=>{pendOpen=!pendOpen;b.blur();render()},

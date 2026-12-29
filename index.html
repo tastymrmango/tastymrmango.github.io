@@ -108,7 +108,7 @@ input[type=checkbox]{width:auto}a.btn{display:inline-block;border:1px solid var(
 #items .tile .nm{overflow-wrap:break-word}
 @media(min-width:861px){#items{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
 @media(max-width:560px){#items .tile{gap:6px;padding:8px 6px}#items .pic{width:32px;height:32px;font-size:19px}#items .tile{font-size:14px}}
-#kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.kcard{display:flex;flex-direction:column}.khead{display:flex;align-items:center;gap:8px}.khead .otype{margin:0;font-size:13px;white-space:normal;line-height:1.2}.qno{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;border:2px solid var(--fg)}.qno.first{background:var(--non);border-color:var(--non);color:#fff}.kflag{min-height:22px;margin:4px 0}.kflag .prio{margin:0}.kcard ul{flex:1;padding-left:18px}.kbtns{display:flex;flex-wrap:wrap;gap:8px}.kbtns button{flex:1 1 70px;margin:0;min-height:44px;padding:8px 6px}.kbtns .kdone{flex-basis:100%;text-align:center}.otype.pack{background:var(--acc);color:var(--on)}
+#kstat{margin-top:6px;text-align:center;font-weight:700;font-size:14px}#kstat:empty{display:none}#kstat.sent{color:#1b7a3d}#kstat.wait{color:var(--non)}.otype{white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:12px;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:13px;margin-bottom:6px}.mpick{display:flex!important;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:17px}.mpick input{width:22px;height:22px;flex:none;margin:0}.mpick .grow{flex:1}.kcard{display:flex;flex-direction:column}.khead{display:flex;align-items:center;gap:8px}.khead .otype{margin:0;font-size:13px;white-space:normal;line-height:1.2}.qno{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;border:2px solid var(--fg)}.qno.first{background:var(--non);border-color:var(--non);color:#fff}.kflag{min-height:22px;margin:4px 0}.kflag .prio{margin:0}.kcard ul{flex:1;padding-left:18px}.kbtns{display:flex;flex-wrap:wrap;gap:8px}.kbtns button{flex:1 1 70px;margin:0;min-height:44px;padding:8px 6px}.kbtns .kdone{flex-basis:100%;text-align:center}.otype.pack{background:var(--acc);color:var(--on)}
 #packrow{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--fg)}#packrow[hidden]{display:none}#packrow input{width:auto}.cl .ln{display:flex;align-items:center;gap:4px}.cl .ln .nm{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.cl .ln button{width:28px;min-width:28px;min-height:32px;padding:0}.cl .ln input{width:34px;padding:4px 2px;-moz-appearance:textfield}.cl .ln input::-webkit-inner-spin-button{-webkit-appearance:none}.cl .ln input.rt{width:50px}.cl .ln b{min-width:60px;text-align:right;font-size:14px}.cl .sub{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:13px}.cl .sub label{display:flex;align-items:center;gap:4px}.cl .sub input{width:auto}.cl .sub .x{min-height:28px;font-size:12px}
 #misc{margin:8px 0}.one{display:flex;gap:6px;align-items:center}.one input:not([type=checkbox]){flex:1;width:0;min-width:0}.one label{display:flex;gap:4px;align-items:center;font-size:13px}.one input[type=checkbox]{width:auto}.one #xprice{flex:0 0 64px}.one button{padding-left:10px;padding-right:10px}.xstep{display:flex;gap:4px;align-items:center}#xbox{padding:10px 8px;margin:0}#xbox .ln input.nm{flex:1;width:0;min-width:0;padding:6px 8px}#xqty{min-width:22px;text-align:center}.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mrow #xname{flex:2 1 160px;width:auto}.mrow #xprice{flex:1 1 90px;width:auto}.mrow #xveg{flex:0 0 110px;width:110px}.mrow button{flex:1 0 auto}#address{margin:0}
 #logo{height:44px;max-width:110px;object-fit:contain;border-radius:8px;margin-right:8px}#logo[hidden]{display:none}nav h1{font-size:23px;flex:1 1 0}@media(max-width:600px){nav h1{font-size:18px;white-space:normal;line-height:1.2}#logo{height:38px;max-width:70px}}
@@ -3156,7 +3156,7 @@ const packCharge=()=>Math.max(0,+(cfg.packing??20)||0);
 function syncPack(o){
   if(o.paidAt)return;
   if(o.type==='Delivery')o.table='';
-  const i=o.lines.findIndex(l=>l.code==='PACK'),want=!isDine(o)&&!o.noPack&&o.lines.some(l=>l.code!=='PACK');
+  const i=o.lines.findIndex(l=>l.code==='PACK'),want=isDine(o)?!!o.keepPack&&i>=0:!o.noPack&&o.lines.some(l=>l.code!=='PACK');
   if(want&&i<0&&packCharge()>0)o.lines.push({code:'PACK',name:'Packing charge',price:packCharge(),veg:true,cat:'Other',qty:1,nokot:true});
   else if(!want&&i>=0)o.lines.splice(i,1);
   const p=o.lines.findIndex(l=>l.code==='PACK');
@@ -3177,7 +3177,7 @@ function drawPending(o){
   const same=x=>o.phone&&x.phone===o.phone;
   const list=open().filter(x=>x.lines.length&&x.id!==o.id).sort((a,b)=>!!same(b)-!!same(a));
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
-  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+list.map(x=>`<button data-open="${esc(x.id)}" style="width:100%;text-align:left;color:#1f2328;background:#fff">${orderRef(x)} · ${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${x.customer?' · '+esc(x.customer):''} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}</button>`).join(''):'';
+  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+list.map(x=>`<button data-open="${esc(x.id)}" style="width:100%;text-align:left;color:#1f2328;background:#fff">${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}</button>`).join(''):'';
 }
 function holdOrder(){
   const o=order();
@@ -3248,7 +3248,7 @@ const tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-dig
 /* set once every kitchen ticket on the order has been marked served */
 const servedAt=o=>o.kots?.length&&o.kots.every(k=>k.servedAt)?Math.max(...o.kots.map(k=>k.servedAt)):0;
 const timesHtml=o=>`<small class="mut">${o.at?'Ordered '+tm(o.at)+'<br>':''}${servedAt(o)?'Served '+tm(servedAt(o)):'Served: not marked'}<br>Paid ${tm(o.paidAt)}</small>`;
-const kotText=(o,k)=>['KITCHEN ORDER  '+new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),isDine(o)?'DINE-IN':'*** '+o.type.toUpperCase()+' - PACK ***',where(o),'-'.repeat(32),...k.items.map(i=>i.qty>0?i.qty+' x '+i.name:'CANCEL '+-i.qty+' x '+i.name),...(k.note?['Note: '+k.note]:[])].join('\n');
+const kotText=(o,k)=>['KITCHEN ORDER  '+new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),!k.pack&&isDine(o)?'DINE-IN':'*** '+(k.pack?'TAKEAWAY':o.type.toUpperCase())+' - PACK ***',where(o),'-'.repeat(32),...k.items.map(i=>i.qty>0?i.qty+' x '+i.name:'CANCEL '+-i.qty+' x '+i.name),...(k.note?['Note: '+k.note]:[])].join('\n');
 
 /* ---------- bill, QR and printing ---------- */
 const upiLink=(amount,ref)=>'upi://pay?pa='+encodeURIComponent(cfg.upi).replace('%40','@')+'&pn='+encodeURIComponent(cfg.upiName||cfg.hotel)+'&am='+(amount/100).toFixed(2)+'&cu=INR&tn='+encodeURIComponent(ref);
@@ -3398,17 +3398,34 @@ function doSplit(){
   const second={...blank(),id:uid('o'),at:Date.now(),type:o.type,table:o.table,address:o.address,customer:o.customer,phone:o.phone,disc:o.disc,lines:moved,sent:newSent,noPack:true};
   put('orders',second);cur=second.id;$('#dlg').close();say('Second bill created. Settle each one separately.');render();
 }
-function mergeDialog(){
-  const o=order(),others=open().filter(x=>x.id!==o.id);
-  if(!o.id||!others.length){say('Merging needs two open orders.');return}
-  dialog(`<b>Add another order into ${esc(where(o))}</b><div class="gap">${others.map(x=>`<p><button data-a="domerge" data-id="${x.id}">${esc(where(x))} · ${money(totals(x).total)}</button></p>`).join('')}</div><button data-a="closedlg">Close</button>`);
+function mergeGroups(o){
+  const g={};
+  open().filter(x=>x.id!==o.id&&x.table&&x.type!=='Delivery').forEach(x=>(g[x.table]=g[x.table]||[]).push(x));
+  return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(([t,list])=>{
+    const dine=list.some(isDine),take=list.some(x=>!isDine(x));
+    return{ids:list.map(x=>x.id),label:dine?'Table '+t+(take?' (including takeaway)':''):'Takeaway at table '+t,total:list.reduce((a,x)=>a+totals(x).total,0)};
+  });
 }
-function doMerge(id){
-  const o=order(),x=data.orders[id];if(!x)return;
-  x.lines.forEach(l=>{const same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l})});
-  o.sent={...(o.sent||{})};for(const k in x.sent||{})o.sent[k]=(o.sent[k]||0)+x.sent[k];
-  o.kots=[...(o.kots||[]),...(x.kots||[])];o.disc=Math.min(o.disc||0,x.disc||0);
-  keep(o);drop('orders',id);$('#dlg').close();say('Orders merged. The lower discount of the two is kept.');render();
+function mergeDialog(){
+  const o=order(),groups=o.id?mergeGroups(o):[];
+  if(!groups.length){say('There is no other table order to merge.');return}
+  dialog(`<b>Add into ${esc(where(o))}</b><p class="mut">Tick what to merge. Delivery orders, and takeaways without a table, are not listed.</p>${groups.map(g=>`<label class="mpick"><input type="checkbox" data-merge="${esc(g.ids.join(' '))}"><span class="grow">${esc(g.label)}</span><b>${money(g.total)}</b></label>`).join('')}<div class="row gap"><button class="pri" data-a="domerge">Merge ticked</button><button data-a="closedlg">Close</button></div><p id="mergeerr" class="neg" role="alert"></p>`);
+}
+function doMerge(){
+  const o=order(),ids=[...document.querySelectorAll('#dlg [data-merge]:checked')].flatMap(b=>b.dataset.merge.split(' '));
+  if(!ids.length){$('#mergeerr').textContent='Tick at least one.';return}
+  o.sent={...(o.sent||{})};o.kots=[...(o.kots||[])];
+  ids.forEach(id=>{
+    const x=data.orders[id];if(!x||x.paidAt||x.void)return;
+    x.lines.forEach(l=>{const same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l})});
+    for(const k in x.sent||{})o.sent[k]=(o.sent[k]||0)+x.sent[k];
+    // parcel dishes keep their packing charge and stay marked PACK for the kitchen
+    if(x.lines.some(l=>l.code==='PACK')||x.keepPack)o.keepPack=true;
+    o.kots.push(...(x.kots||[]).map(k=>isDine(x)?k:{...k,pack:true}));
+    o.disc=Math.min(o.disc||0,x.disc||0);o.customer=o.customer||x.customer;o.phone=o.phone||x.phone;
+    drop('orders',id);
+  });
+  keep(o);$('#dlg').close();say('Orders merged. The lower discount is kept.');render();
 }
 const tableNames=()=>[...Array(Math.min(60,Math.max(1,cfg.tables||8)))].map((_,i)=>'T'+(i+1));
 
@@ -3482,6 +3499,7 @@ function drawPos(){
     return`<div class="tile ${x.combo?'combo':''} ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${x.combo?comboLabel(x):esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${mealHint(x)?`<small class="meal">${esc(mealHint(x))}</small>`:''}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
   if(slotView==='out'&&!q&&!shown.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=!dine;
+  for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
   $('#tables').innerHTML=tableNames().map(n=>{const h=tableOrder(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':h?'busy':''}">${n}<small>${h?money(totals(h).total):'free'}</small></button>`}).join('');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
@@ -3555,9 +3573,9 @@ const rank=({o,k})=>late(k)?0:first(o)?1:2;
 const kbar=()=>`<div class="panel row gap kbar">${isOwner()?`<label>Cook first <select id="kpri">${Object.entries(KPRI).map(([v,t])=>`<option value="${v}" ${v===kpri()?'selected':''}>${t}</option>`).join('')}</select></label>`:`<b>Cook first: ${KPRI[kpri()]}</b>`}<span class="mut">Anything waiting over 20 minutes goes to the top.</span></div>`;
 document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())return;cfg.kpri=e.target.value;e.target.blur();saveCfg();render();toast('Kitchen order saved.')});
 function drawKitchen(){
-  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.o.void&&!(x.o.paidAt&&isDine(x.o))&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
+  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.o.void&&!(x.o.paidAt&&isDine(x.o)&&!x.k.pack)&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
-  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)?'':'pack'}">${isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?'<b class="kdone">Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
+  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?'<b class="kdone">Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -3574,7 +3592,7 @@ function drawBills(){
   const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
   const dead=voided().sort((a,b)=>b.void.at-a.void.at);
   const deadTable=dead.length?`<div class="panel scroll"><b>Cancelled orders (last 7 days)</b><table><tr><th>Order</th><th>Cancelled</th><th>Where</th><th>By</th><th>Reason</th></tr>${dead.map(o=>`<tr><td>${orderRef(o)}</td><td>${clock(o.void.at)}</td><td>${esc(where(o))}</td><td>${esc(o.void.by||'')}</td><td>${esc(o.void.reason||'')}</td></tr>`).join('')}</table></div>`:'';
-  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${orderRef(o)} · ${esc(isDine(o)?o.table||'no table':where(o))} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}<br>${timesHtml(o)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table>${all.length>l.length?`<div class="row gap"><button data-a="morebills">Show 100 more (${all.length-l.length} older bills)</button></div>`:''}</div>`;
+  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b><div class="row gap" style="flex-wrap:wrap">${rest.map(o=>`<button data-open="${esc(o.id)}">${esc(isDine(o)?o.table?'Table '+o.table:'Dine-in, no table':where(o))}${o.customer?' · '+esc(o.customer):''} · ${tm(o.at)} · ${money(totals(o).total)}</button>`).join('')}</div></div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}<br>${timesHtml(o)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table>${all.length>l.length?`<div class="row gap"><button data-a="morebills">Show 100 more (${all.length-l.length} older bills)</button></div>`:''}</div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]')){billsShown+=100;render()}});
 function drawMenu(){
@@ -3827,7 +3845,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.10';
+const APP_VERSION='7.12';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -3918,7 +3936,7 @@ const actions={
   },
   preview:function bill(){const o=order();if(!o.lines.length){say('Add dishes first.');return}if(noTable(o)){askTable(bill);return}showBill(o)},
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
-  domerge:(b,d)=>doMerge(d.id),
+  domerge:()=>doMerge(),
   moveto:(b,d)=>{const o=order();o.table=d.t;o.type='Dine-in';keep(o);$('#dlg').close();render()},
   share:()=>{const n=Math.min(20,Math.max(2,Math.floor(+$('#ways').value)||2)),t=totals(order()).total,each=Math.floor(t/n),last=t-each*(n-1);
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},

@@ -2533,6 +2533,16 @@ window.appStore = async function () {
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* stays signed in until the page closes */ } };
   let token = get('hyvs_rs-token'), ver = '', writes = 0, busy = 0, role = null, who = '', myId = '', online = false, pv = null, asking = null, repinning = false;
   const listeners = [];
+  let base = null, redraw = false, fullAt = 0; // the last full picture, which the differences are added to
+  const merge = d => {
+    const cols = { ...base.cols };
+    new Set([...Object.keys(d.set || {}), ...Object.keys(d.del || {})]).forEach(c => {
+      cols[c] = { ...cols[c], ...(d.set || {})[c] };
+      ((d.del || {})[c] || []).forEach(id => delete cols[c][id]);
+    });
+    const { set: _s, del: _d, base: _b, ...rest } = d;
+    return { ...base, ...rest, cols };
+  };
   const status = t => { document.querySelector('#status').textContent = t; };
   /* a full-screen PIN box, so nothing is visible behind it */
   const picked = () => { try { return JSON.parse(get('hyvs_rs-pick') || 'null'); } catch (e) { return null; } };
@@ -2607,7 +2617,7 @@ window.appStore = async function () {
         const pin = await askPin(message);
         try {
           const r = await run('login', pin, picked()?.id || '');
-          if (r.token) { token = r.token; set('hyvs_rs-token', token); set('hyvs_rs-pick', ''); ver = ''; savePeople(); return; }
+          if (r.token) { token = r.token; set('hyvs_rs-token', token); set('hyvs_rs-pick', ''); ver = ''; base = null; savePeople(); return; }
           message = r.wait ? 'Too many wrong PINs. Wait 15 minutes.' : 'Wrong PIN. Try again.';
         } catch (e) { message = 'Could not reach Google. Try again.'; }
       }
@@ -2635,11 +2645,22 @@ window.appStore = async function () {
     for (;;) {
       let wait = 7000;
       if (!document.hidden) try {
-        const before = writes, state = await api('state', { ver });
+        if (Date.now() - fullAt > 18e5) ver = ''; // a full copy every half hour, in case anything was missed
+        const before = writes, got = await api('state', ver && base ? { ver, delta: 1, role: base.role } : { ver: '' });
         /* skip an answer that may be older than our own latest change */
-        if (!state.same && before === writes) { ver = state.ver; stale = false; writeCache(state);
-          if (state.pv && state.pv !== pv) api('photos').then(p => { pv = state.pv; set('hyvs_rs-photos', JSON.stringify(p)); dispatchEvent(new Event('photos')); }).catch(() => { ver = ''; });
-          show(state); }
+        if (before !== writes) { /* ask again next time */ }
+        else if (!got.same) {
+          if (got.base && (!base || got.base !== base.ver)) ver = '';
+          else {
+            if (!got.base) fullAt = Date.now();
+            const state = got.base ? merge(got) : got;
+            base = state; ver = state.ver; stale = false; redraw = false; writeCache(state);
+            if (state.pv && state.pv !== pv) api('photos').then(p => { pv = state.pv; set('hyvs_rs-photos', JSON.stringify(p)); dispatchEvent(new Event('photos')); }).catch(() => { ver = ''; });
+            show(state);
+          }
+        }
+        /* nothing new on the server, but the screen may show a change of ours that was refused */
+        else if (base && (redraw || stale)) { redraw = stale = false; show(base); }
       } catch (e) { wait = e.status === 401 ? 2000 : 7000; }
       await nap(wait);
     }
@@ -2656,12 +2677,12 @@ window.appStore = async function () {
         status('Not saved yet. Trying to reach Google…'); await sleep(3000);
       }
     }
-    writes++; busy--; ver = '';
+    writes++; busy--; redraw = true;
   }
   const snap = (id, v) => ({ id, exists: !!v, data: () => structuredClone(v) });
   if (!token) await signIn();
   else savePeople();
-  setTimeout(() => { const c = readCache(); if (c) { stale = true; show(c); } poll(); });
+  setTimeout(() => { const c = readCache(); if (c) { stale = true; base = c; ver = c.ver; fullAt = Date.now(); show(c); } poll(); });
   return {
     doc: path => ({
       set: v => write(path, v),
@@ -3806,7 +3827,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.8';
+const APP_VERSION='7.9';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */

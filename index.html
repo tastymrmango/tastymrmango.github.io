@@ -35,7 +35,7 @@ async function run(fn, ...args) {
   const act = fn === 'api' ? args[1] : fn;
   // background refreshes stay silent; the very first load does not
   const quiet = ['people', 'brand', 'userList', 'photos'].includes(act) || (act === 'state' && (!String(args[2]).includes('"ver":""') || !!get_('hyvs_rs-cache'))) || act === 'doc';
-  const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
+  const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', token: 'Getting token…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
   try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
   const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) })).json();
@@ -199,6 +199,11 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),html body select,html body textarea{border:1.5px solid #848c96}
 input.hasx,textarea.hasx{padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23848c96'/%3E%3Cpath d='M6.5 6.5l7 7m0-7l-7 7' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important}
 #tables button[data-flag=ready]::after{background:#188038!important}#reminders .note.isready{border:2px solid #188038}.kcard button.ready{background:#188038;border-color:#188038;color:#fff}
+#cart .cl .sub{flex-wrap:nowrap;gap:6px}#cart .cl .sub label{white-space:nowrap}
+#cart .chilis{flex:none}#cart .chilis button{width:19px;min-width:0;padding:4px 0}
+#cart .cl .sub button[data-a=take]{padding:4px 11px;min-width:0}
+#cart .cl .sub button[data-del]{flex:none;margin-left:auto;width:36px;min-width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.tokenline{font-size:17px;font-weight:700;margin:6px 0}.tokenline b{font-size:34px;color:var(--acc);vertical-align:middle;margin-left:6px}
 </style>
 </head>
 <body>
@@ -2717,6 +2722,7 @@ window.appStore = async function () {
     }),
     collection: name => ({ onSnapshot: f => listeners.push(s => f({ docs: Object.entries(s.cols[name] || {}).map(([id, v]) => snap(id, v)) })) }),
     billNo: async id => (await api('billno', { id })).n,
+    token: async id => (await api('token', { id })).n,
     claim: async id => (await api('claim', { id })).ok,
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
     role: () => role,
@@ -3324,6 +3330,7 @@ function holdOrder(){
   const o=order();
   if(!o.lines.length){toast('Add dishes first. No order has been created.');return}
   if(needBill(o)){askTable(holdOrder);return}
+  if(selfPickup(o))setTimeout(()=>{const x=data.orders[o.id];if(x)ensureToken(x,true)},50);
   const done=progress('Creating order…');
   keep(o);
   const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
@@ -3515,6 +3522,7 @@ function sendKitchen(o,show){
   const made=[...(rest.length?[ticket(rest)]:[]),...(pack.length?[ticket(pack,{pack:true})]:[])];
   if(!made.length)made.push(ticket([]));
   o.noteSent=o.note||'';o.wasSent=true;
+  if(show)setTimeout(()=>{const x=data.orders[o.id]||o;ensureToken(x,true)});
   delete o.parcel;
   o.kots=[...(o.kots||[]),...made];o.sent={};o.lines.filter(l=>!l.nokot).forEach(l=>o.sent[l.name]=(o.sent[l.name]||0)+l.qty);
   keep(o);say('Sent to the kitchen.');
@@ -3531,8 +3539,24 @@ function stamp(t){
   if(!t)return;const m=billNums(t);
   tableBills(t).forEach(x=>{const n=m.get(x.id);if(n&&(x.billNo!==n||x.billAt!==t)){x.billNo=n;x.billAt=t;put('orders',x)}});
 }
+/* self pickup: takeaway with no table. The customer is called by a token number that starts at 1 each day. */
+const selfPickup=o=>o.type==='Takeaway'&&!o.table;
+const gettingToken={};
+function ensureToken(o,tell){
+  if(!selfPickup(o)||o.token||!o.id||!o.lines.length)return Promise.resolve();
+  const id=o.id;
+  return gettingToken[id]||(gettingToken[id]=(async()=>{
+    try{
+      const n=db?.token?await db.token(id):1+Math.max(0,...all().filter(x=>new Date(x.at).toDateString()===new Date().toDateString()).map(x=>x.token||0));
+      o.token=n;const now=data.orders[id];if(!now)return;
+      now.token=n;put('orders',now);render();
+      if(tell){$('#dlg').open?toast('Token '+n+'. Give this number to the customer.'):dialog(`<div style="text-align:center"><p class="mut" style="margin:0">Self pickup</p><p style="font-size:64px;font-weight:800;margin:8px 0;line-height:1">${n}</p><p>Give this token number to the customer.</p><button class="pri" data-a="closedlg">OK</button></div>`)}
+    }catch(e){say('No token number yet: the internet is down. It is added when the order is saved.',true)}
+    finally{delete gettingToken[id]}
+  })());
+}
 const where=o=>{
-  if((o.type||'Dine-in')!=='Dine-in')return o.type+(o.table?' '+o.table:'');
+  if((o.type||'Dine-in')!=='Dine-in')return o.type+(o.table?' '+o.table:'')+(o.token&&!o.table?' · Token '+o.token:'');
   const m=o.table&&o.id?billNums(o.table):new Map(),n=m.get(o.id);
   return'Table '+(o.table||'?')+(n&&(m.size>1||n>1)?' · Bill '+n:'');
 };
@@ -3554,15 +3578,20 @@ const PARTS=['Cash','UPI','Card'];
 const paidBy=(o,p)=>o.parts?paise(o.parts[p]):o.pay===p?totals(o).total:0;
 var mix={};
 const mixSum=()=>PARTS.reduce((a,p)=>a+paise(mix[p]),0);
+/* one footnote for every amount marked * */
+function packNote(o,before='',after=''){
+  const each=[...new Set(o.lines.filter(l=>l.pk&&!l.comp).map(l=>'₹'+l.pk))];
+  return each.length?before+'* Includes packing '+each.join(' / ')+' each'+after:'';
+}
 function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
-    ...(o.cancelled?['*** CANCELLED ***']:[]),...(o.id?['Order: '+orderRef(o)]:[]),
+    ...(o.cancelled?['*** CANCELLED ***']:[]),...(o.id?['Order: '+orderRef(o)]:[]),...(o.token?['      *** TOKEN NO. '+o.token+' ***']:[]),
     r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),...(o.at?[r('Ordered',tm(o.at))]:[]),...(servedAt(o)?[r('Served',tm(servedAt(o)))]:[]),...(o.paidAt?[r('Paid',tm(o.paidAt))]:[]),title(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
-    ...o.lines.filter(l=>l.code!=='PACK').flatMap(l=>[l.name+(l.take||l.pk?' (Takeaway'+(l.pk?', incl. packing':'')+')':''),r('  '+l.qty+' x '+(l.price+(l.pk||0)).toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
+    ...o.lines.filter(l=>l.code!=='PACK').flatMap(l=>[l.name+(l.take||l.pk?' (Takeaway)':''),r('  '+l.qty+' x '+(l.price+(l.pk||0)).toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l))+(!packNote(o)?'':l.pk&&!l.comp?'*':' '))]),'-'.repeat(W),
     ...(packPaise(o)?[r('Items total',n(t.sub-packPaise(o))),r('Packing charge',n(packPaise(o)))]:[]),r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
-    ...(!o.paidAt?[]:o.parts?PARTS.filter(p=>o.parts[p]).map(p=>r('Paid ('+p+')',n(paise(o.parts[p])))):o.given!=null?[r('Paid ('+o.pay+')',n(paise(o.given))),r('Balance',n(paise(o.given)-t.total))]:['Paid by '+o.pay]),'Thank you! Visit again.'].flatMap(x=>wrapLine(x,W)).join('\n');
+    ...(!o.paidAt?[]:o.parts?PARTS.filter(p=>o.parts[p]).map(p=>r('Paid ('+p+')',n(paise(o.parts[p])))):o.given!=null?[r('Paid ('+o.pay+')',n(paise(o.given))),r('Balance',n(paise(o.given)-t.total))]:['Paid by '+o.pay]),...(packNote(o)?[packNote(o)]:[]),'Thank you! Visit again.'].flatMap(x=>wrapLine(x,W)).join('\n');
 }
 function wrapLine(x,W){
   x=String(x??'');const out=[];
@@ -3662,6 +3691,7 @@ async function complete(received){
   try{n=db?.billNo?await db.billNo(o.id):1+Math.max(0,...all().map(x=>x.no?+x.no.split('-').pop():0))}
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
   finally{paying=false;done()}
+  if(selfPickup(o)){keep(o);paying=true;await ensureToken(o);paying=false;o.token=o.token||data.orders[o.id]?.token}
   sendKitchen(o,false);
   o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();delete o.due;o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
   keep(o);
@@ -3770,7 +3800,7 @@ function doSplit(){
   moved.filter(l=>l.take).forEach(l=>{const n=Math.min(l.qty,parcel[l.name]||0);if(n){parcel[l.name]-=n;newParcel[l.name]=(newParcel[l.name]||0)+n}});
   o.parcel=parcel;keep(o);
   const second={...blank(),id:uid('o'),at:Date.now(),type:o.type,table:o.table,address:o.address,customer:o.customer,phone:o.phone,disc:o.disc,lines:moved,sent:newSent,noPack:true,
-    note:o.note,noteSent:o.noteSent,parcel:newParcel,kots:theirs.map(({from,...k})=>k),wasSent:theirs.length>0};
+    note:o.note,noteSent:o.noteSent,parcel:newParcel,token:o.token,kots:theirs.map(({from,...k})=>k),wasSent:theirs.length>0};
   put('orders',second);stamp(second.table);cur=second.id;$('#dlg').close();say('Second bill created. Settle each one separately.');render();
 }
 function mergeGroups(o){
@@ -3795,6 +3825,7 @@ function mergeInto(o,ids){
   if(notes)o.note=notes;
   if(told)o.noteSent=notes;
   if(parts.some(x=>x.wasSent))o.wasSent=true;
+  o.token=o.token||parts.map(x=>x.token).find(Boolean);
   if(!isDine(o)){
     const d=ids.map(id=>data.orders[id]).find(x=>x&&isDine(x));
     if(d){
@@ -3909,7 +3940,7 @@ function drawPos(){
   $('#tables').innerHTML=`<button data-a="tatile"${flag(takes)} class="${onTake?'on':takes.length?'busy':''}">Takeaway<small>${takes.length?(takes.length>1?takes.length+' bills · ':'')+money(takes.reduce((a,x)=>a+totals(x).total,0)):'no table'}</small></button>`+tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}"${flag([...l,...takeawaysAt(n)])} class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
     (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}"${flag([x])} class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'')+
     (onTake&&takes.length?`<div id="tbills"><b>Takeaway</b>${takes.map((x,i)=>`<button data-open="${esc(x.id)}"${flag([x])} class="${x.id===o.id?'on':''}">Bill ${i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newtake" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub">${spiceBox(o,l,i)}<label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}" title="Remove" aria-label="Remove ${esc(l.name)}" style="font-size:20px">🗑️</button></div></div>`).join(''))(servedMarks(o))||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=(marks=>o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}${marks[i]}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}${l.pk&&!l.comp?'*':''}</b></div><div class="sub">${spiceBox(o,l,i)}<label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}<button class="x" data-del="${i}" title="Remove" aria-label="Remove ${esc(l.name)}" ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 4h4M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v5.5M14 11v5.5"/></svg></button></div>${l.comp&&l.why?`<small class="mut">${esc(l.why)}</small>`:''}</div>`).join(''))(servedMarks(o))+packNote(o,'<p class="mut" style="font-size:13px;margin:6px 0 0">','</p>')+(o.token&&selfPickup(o)?`<p class="tokenline">Token <b>${o.token}</b></p>`:'')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -4001,7 +4032,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())retur
 function drawKitchen(){
   const list=all().flatMap(o=>cooking(o).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.cancelled&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
-  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':'Served'}</button>`}${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
+  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div>${o.token&&selfPickup(o)?`<div class="tokenline">Token <b>${o.token}</b></div>`:''}<b>${esc(where(o).replace(/ · Token \d+$/,''))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':'Served'}</button>`}${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -4278,7 +4309,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.45';
+const APP_VERSION='7.47';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

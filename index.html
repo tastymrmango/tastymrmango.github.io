@@ -220,7 +220,7 @@ button.danger,#cxl{color:var(--non);border-color:var(--non)}
 <div id="tot"></div>
 <div class="two"><label>Discount %<input id="disc" type="number" min="0" max="100"></label><label>Order note<input id="note"></label></div>
 <div class="grand"><span>To pay</span><span class="big" id="grand">₹0.00</span></div>
-<div class="paybtns"><button data-pay="Cash">Cash</button><button data-pay="UPI">UPI</button><button data-pay="Card">Card</button><button data-pay="Online" hidden>Online</button></div><select id="method" aria-label="Payment (F9)" tabindex="-1"><option>Cash</option><option>UPI</option><option>Card</option><option>Online</option></select>
+<div class="paybtns"><button data-pay="Cash">Cash</button><button data-pay="UPI">UPI</button><button data-pay="Card">Card</button><button data-pay="Online" hidden>Online</button><button data-pay="Mix">Part pay</button></div><select id="method" aria-label="Payment (F9)" tabindex="-1"><option>Cash</option><option>UPI</option><option>Card</option><option>Online</option><option value="Mix">Part pay</option></select>
 <div id="upi" class="qr"></div>
 <label for="phone">Customer phone</label><div class="one"><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button data-a="custlook">Look up</button></div><input id="email" type="email" hidden><input type="checkbox" id="offers" hidden><div id="repeat"></div>
 <div class="two"><label>Amount given (F8)<input id="given" type="number" min="0"></label><label>Balance<input id="bal" readonly></label></div>
@@ -3357,6 +3357,11 @@ const kotText=(o,k)=>['KITCHEN ORDER  '+new Date(k.at).toLocaleTimeString('en-IN
 /* ---------- bill, QR and printing ---------- */
 const upiLink=(amount,ref)=>'upi://pay?pa='+encodeURIComponent(cfg.upi).replace('%40','@')+'&pn='+encodeURIComponent(cfg.upiName||cfg.hotel)+'&am='+(amount/100).toFixed(2)+'&cu=INR&tn='+encodeURIComponent(ref);
 function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:16,scalable:true})}
+const PARTS=['Cash','UPI','Card'];
+/* paise of one bill received by one method, part payments included */
+const paidBy=(o,p)=>o.parts?paise(o.parts[p]):o.pay===p?totals(o).total:0;
+let mix={};
+const mixSum=()=>PARTS.reduce((a,p)=>a+paise(mix[p]),0);
 function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
@@ -3365,7 +3370,7 @@ function billText(o){
     ...o.lines.filter(l=>l.code!=='PACK').flatMap(l=>[l.name+(l.take||l.pk?' (Takeaway'+(l.pk?', incl. packing':'')+')':''),r('  '+l.qty+' x '+(l.price+(l.pk||0)).toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
     ...(packPaise(o)?[r('Items total',n(t.sub-packPaise(o))),r('Packing charge',n(packPaise(o)))]:[]),r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
-    ...(!o.paidAt?[]:o.given!=null?[r('Paid ('+o.pay+')',n(paise(o.given))),r('Balance',n(paise(o.given)-t.total))]:['Paid by '+o.pay]),'Thank you! Visit again.'].flatMap(x=>wrapLine(x,W)).join('\n');
+    ...(!o.paidAt?[]:o.parts?PARTS.filter(p=>o.parts[p]).map(p=>r('Paid ('+p+')',n(paise(o.parts[p])))):o.given!=null?[r('Paid ('+o.pay+')',n(paise(o.given))),r('Balance',n(paise(o.given)-t.total))]:['Paid by '+o.pay]),'Thank you! Visit again.'].flatMap(x=>wrapLine(x,W)).join('\n');
 }
 function wrapLine(x,W){
   x=String(x??'');const out=[];
@@ -3421,21 +3426,35 @@ function askPaid(){
   let o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
   if(o.id&&!noTable(o)){const j=joinTable(o);if(j!==o){cur=j.id;o=j;render()}}
   if(noTable(o)){askTable(askPaid);return}
-  const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card',...(db?.online?.()||now==='Online'?['Online']:[])];
-  dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option ${w===now?'selected':''}>${w}</option>`).join('')}</select></label><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
+  mix={};
+  const t=totals(o),now=$('#method').value,ways=['Cash','UPI','Card','Mix',...(db?.online?.()||now==='Online'?['Online']:[])];
+  dialog(`<b>Mark as paid?</b><p style="font-size:26px;font-weight:700;margin:8px 0">${money(t.total)}</p><label>Paid by<select id="paidby">${ways.map(w=>`<option value="${w}" ${w===now?'selected':''}>${w==='Mix'?'Part pay':w}</option>`).join('')}</select></label><div id="mixbox" hidden>${PARTS.map(p=>`<label>${p} amount<input class="mixamt" data-p="${p}" type="number" inputmode="decimal" min="0" step="any"></label><button type="button" data-a="mixrest" data-id="${p}">Rest by ${p}</button>`).join('')}<b id="mixleft" role="status"></b></div><div id="paidqr" class="qr"></div><div class="row gap"><button class="pri" data-a="paidyes" data-id="${esc(o.id||'')}" data-t="${t.total}">Yes, mark as paid</button><button data-a="paidno">Back</button></div>`);
   paidQr();
 }
 function paidQr(){
   const o=order(),t=totals(o),box=$('#paidqr');if(!box)return;
-  box.innerHTML=$('#paidby').value==='UPI'&&cfg.upi?qrSvg(upiLink(t.total,where(o)))+`<small>Scan to pay ${money(t.total)}. Check the money has arrived.</small>`:'';
+  const split=$('#paidby').value==='Mix',left=t.total-mixSum(),due=split?paise(mix.UPI):t.total;
+  $('#mixbox').hidden=!split;
+  if(split)$('#mixleft').textContent=left>0?'Still to pay '+money(left):left<0?'Over by '+money(-left):'✓ Amounts match the bill';
+  const html=(split||$('#paidby').value==='UPI')&&cfg.upi&&due>0?qrSvg(upiLink(due,where(o)))+`<small>Scan to pay ${money(due)}. Check the money has arrived.</small>`:'';
+  box.innerHTML=html;
 }
+document.addEventListener('input',e=>{if(e.target.classList?.contains('mixamt')){mix[e.target.dataset.p]=e.target.value;paidQr()}});
 document.addEventListener('change',e=>{if(e.target.id==='paidby')paidQr()});
 async function complete(received){
   if(isWaiter())return;
   const o=order(),t=totals(o);if(paying||!ready||!o.lines.length)return;
   if((o.disc||0)>maxDisc()){say('Discount above '+maxDisc()+'% needs the owner.');return}
   const g=$('#given').value,method=$('#method').value;
-  if(g!==''&&paise(g)<t.total){$('#bal').value='Short by '+money(t.total-paise(g));$('#given').focus();return}
+  let parts=null,pay=method;
+  if(method==='Mix'){
+    const used=PARTS.filter(p=>paise(mix[p])>0);
+    if(mixSum()!==t.total||PARTS.some(p=>paise(mix[p])<0)){askPaid();return}
+    parts=Object.fromEntries(used.map(p=>[p,paise(mix[p])/100]));
+    pay=used.length>1?used.map(p=>p+' '+parts[p].toFixed(2)).join(' + '):used[0];
+    if(used.length<2)parts=null;
+  }
+  if(method!=='Mix'&&g!==''&&paise(g)<t.total){$('#bal').value='Short by '+money(t.total-paise(g));$('#given').focus();return}
   if(o.type==='Delivery'&&!(o.address||'').trim()){miss(['#address',true]);say('Enter the delivery address first.');alertDialog('Enter the delivery address before settling this bill.');return}
   if(method==='UPI'&&received!==t.total){upiDialog(o,t);return}
   if(method==='Online'){
@@ -3450,7 +3469,7 @@ async function complete(received){
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
   finally{paying=false;done()}
   sendKitchen(o,false);
-  o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=method;o.paidAt=Date.now();o.rate=cfg.rate;o.given=g===''?t.total/100:+g;o.used=usage(o.lines);
+  o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
   keep(o);
   saveCustomer(o,1);
   say('Bill '+o.no+' settled.');document.activeElement.blur();showBill(o);fresh();render();
@@ -3739,6 +3758,7 @@ function syncPay(){
   document.querySelectorAll('[data-pay]').forEach(b=>{b.classList.toggle('on',b.dataset.pay===method);if(b.dataset.pay==='Online')b.hidden=!db?.online?.()||isWaiter()});
   if(method==='Online'){const html=payBox(o,t);if($('#upi').dataset.h!==html)$('#upi').innerHTML=$('#upi').dataset.h=html;return}
   delete $('#upi').dataset.h;
+  if(method==='Mix'){$('#upi').innerHTML='<small class="mut">Enter the cash, UPI and card amounts when you settle the bill.</small>';return}
   $('#upi').innerHTML=method!=='UPI'||!o.lines.length?'':cfg.upi?qrSvg(upiLink(t.total,where(o)))+`<small>Scan to pay ${money(t.total)}. Check the money has arrived before settling.</small>`:'<small class="mut">To show a QR code here, the owner adds the UPI ID in Setup.</small>';
 }
 const voided=()=>all().filter(o=>o.void);
@@ -3902,7 +3922,7 @@ function drawStock(){
   <div class="panel scroll gap"><table><tr><th>Item</th><th>Left</th><th>Used today</th><th>Used by</th><th>Update</th></tr>${list.map(x=>{const q=have.get(x.id);return`<tr><td>${esc(x.name)}</td><td class="${q<=x.min?'neg':''}">${q} ${esc(x.unit)}${q<=0?' (out)':q<=x.min?' (low)':''}</td><td>${usedToday(x.id)} ${esc(x.unit)}</td><td class="mut">${cfg.menu.filter(m=>recipeFor(m).some(r=>r.id===x.id)).map(m=>esc(m.name)).join(', ')||'Not linked'}</td><td><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" step="any" placeholder="Qty" id="q${x.id}" data-f="q${x.id}" value="${esc(val('q'+x.id))}" style="width:80px"><button data-a="stock" data-id="${x.id}" data-s="1">Bought</button><button data-a="stock" data-id="${x.id}" data-s="-1">Wasted</button>${isOwner()?`<button data-a="idel" data-id="${x.id}">Delete</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="mut">No stock items yet. Add them above or use the suggested recipes.</td></tr>'}</table></div>`;
 }
 function dayFigures(date){
-  const bills=sales().filter(o=>ymd(o.paidAt)===date),by=p=>bills.filter(o=>o.pay===p).reduce((a,o)=>a+totals(o).total,0);
+  const bills=sales().filter(o=>ymd(o.paidAt)===date),by=p=>bills.reduce((a,o)=>a+paidBy(o,p),0);
   const cashOut=Object.values(data.expenses).filter(e=>e.date===date&&e.mode==='Cash').reduce((a,e)=>a+paise(e.amt),0);
   return{bills:bills.length,cash:by('Cash'),upi:by('UPI'),card:by('Card'),online:by('Online'),cashOut};
 }
@@ -3996,7 +4016,7 @@ function drawDash(){
   $('#page').innerHTML=(isOwner()?`<div class="panel"><b>Download for your accountant</b><div class="form gap">${field('from','From','date').replace('value=""',`value="${m1}"`)}${field('to','To','date').replace('value=""',`value="${ymd(now)}"`)}<button data-a="csv">Sales report</button><button data-a="gst">GST report</button><button data-a="backup">Full backup</button></div></div>`:'')+
   `<div class="row gap"><button id="sample">${sample?'Show my real sales':'Preview with sample data'}</button>${sample?'<b>SAMPLE FIGURES, not your sales</b>':''}</div>
   <div class="panel cards gap">${[['Sales today',rs(sum(today))],['Bills today',today.length],['Sales this month',rs(sum(month))],['Menu items',cfg.menu.length]].map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>
-  ${isOwner()?yearPanel():''}${moreReports(list)}<div class="charts"><div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card','Online'].map(p=>[p,sum(list.filter(o=>o.pay===p))]))}</div></div>
+  ${isOwner()?yearPanel():''}${moreReports(list)}<div class="charts"><div class="panel"><h3>How guests paid</h3>${split(['Cash','UPI','Card','Online'].map(p=>[p,list.reduce((a,o)=>a+paidBy(o,p),0)]))}</div></div>
   <div class="charts"><div class="panel"><h3>Last 30 days</h3>${bars(days)}</div><div class="panel"><h3>Month by month, ${now.getFullYear()}</h3>${bars(months)}</div></div>`;
 }
 let setupDraft={},setupState='',pinNote='',pinGood=false;
@@ -4120,11 +4140,13 @@ const actions={
   settle:()=>askPaid(),
   outsend:()=>{$('#dlg').close();outSend(held);held=[]},
   outdrop:()=>{$('#dlg').close();held.forEach(([path])=>outWrite(path,null,true));held=[]},
+  mixrest:(b,d)=>{const t=totals(order()).total,rest=Math.max(0,t-mixSum()+paise(mix[d.id]));mix[d.id]=rest?(rest/100).toFixed(2):'';$('.mixamt[data-p="'+d.id+'"]').value=mix[d.id];paidQr()},
   paidno:()=>showBill(order()),
   paidyes:(b,d)=>{
     const o=order();
     if((o.id||'')!==d.id){$('#dlg').close();return}
     if(totals(o).total!==+d.t){askPaid();return} // the bill changed while the question was open
+    if($('#paidby').value==='Mix'&&(mixSum()!==+d.t||PARTS.some(p=>paise(mix[p])<0))){$('#mixleft').textContent='Amounts must add up to '+money(+d.t);return}
     $('#method').value=$('#paidby').value;syncPay();$('#dlg').close();complete(+d.t);
   },
   preview:function bill(){let o=order();if(!o.lines.length){say('Add dishes first.');return}if(noTable(o)){askTable(bill);return}const j=joinTable(o);if(j!==o){cur=j.id;o=j;render()}showBill(o)},
@@ -4450,6 +4472,7 @@ Move table|மேசை மாற்று|टेबल बदलें
 Split bill|பில் பிரி|बिल बाँटें
 Merge tables|மேசைகளை இணை|टेबल जोड़ें
 Send to kitchen|சமையலறைக்கு அனுப்பு|रसोई में भेजें
+Part pay|பகுதிகளாக செலுத்து|हिस्सों में भुगतान
 ✓ Sent to kitchen|✓ அனுப்பப்பட்டது|✓ रसोई में भेजा
 Served|பரிமாறப்பட்டது|परोसा गया
 Ready|தயார்|तैयार

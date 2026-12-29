@@ -136,6 +136,7 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 select option{font-size:16px;color:var(--fg);background:var(--card)}
 select option:checked{background:var(--soft);color:var(--fg);font-weight:700}
 button{font-weight:600}button.pri{font-weight:700}button:disabled{opacity:.6}
+.miss{border:2px solid #d1242f!important;background-color:#fde8e8!important;color:#1f2328!important;border-radius:8px}
 nav .tabs button{font-size:16px}
 #status{font-size:15px}
 .tot{font-size:16px;color:var(--fg)}
@@ -3172,6 +3173,7 @@ function keep(o){
   syncPack(o);
   if(!o.id){if(!o.lines.length)return;o.id=cur=uid('o');o.at=Date.now();draft=blank()}
   put('orders',o);
+  if(!o.paidAt&&(o.type||'Dine-in')==='Dine-in')stamp(o.table);
 }
 const joinedTo={};
 function joinTable(o){
@@ -3188,13 +3190,16 @@ function fresh(){if(cur&&data.orders[cur])joinTable(data.orders[cur]);if($('#tic
 const orderRef=o=>'ORD-'+ymd(o.at||Date.now()).slice(5).split('-').reverse().join('')+'-'+o.id.slice(-4).toUpperCase();
 /* takeaways linked to a table with one dine-in bill are shown with it */
 const takeawaysAt=t=>open().filter(x=>x.type==='Takeaway'&&x.table===t&&x.lines.length);
+/* the dine-in bill a takeaway belongs to, even before the two are joined */
+const billOf=y=>{if(y.type!=='Takeaway'||!y.table||!y.lines.length)return null;const d=tableBills(y.table).filter(b=>b.lines.length);return d.length===1?d[0]:d.find(b=>b.id===y.toBill)||null};
 function pendingEntries(list){
   const done=new Set(),out=[];
   list.forEach(x=>{
-    if(done.has(x.id))return;
-    const t=x.table,dine=t&&x.type!=='Delivery'?tableBills(t).filter(y=>y.lines.length):[],takes=dine.length===1?takeawaysAt(t):[];
-    if(takes.length){[dine[0],...takes].forEach(y=>done.add(y.id));out.push({x:dine[0],takes})}
-    else{done.add(x.id);out.push({x})}
+    const bill=billOf(x)||x;
+    if(done.has(bill.id))return;
+    done.add(bill.id);
+    const takes=bill.table&&isDine(bill)?takeawaysAt(bill.table).filter(y=>billOf(y)?.id===bill.id):[];
+    out.push(takes.length?{x:bill,takes}:{x:bill});
   });
   return out;
 }
@@ -3206,7 +3211,7 @@ function drawPending(o){
   const all_=open().filter(x=>x.lines.length).sort((a,b)=>!!same(b)-!!same(a)||place(a)-place(b)||(a.seq||a.at)-(b.seq||b.at));
   const list=all_;
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
-  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">Table ${esc(e.x.table)} (including takeaway) · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${isDine(x)&&x.keepPack?' (including takeaway)':''}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
+  box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${pendingEntries(list).length} order${pendingEntries(list).length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" data-id="${esc(e.x.id)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">${esc(title(e.x))}${ownTake(e.x)?'':' (including takeaway)'} · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':title(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
 }
 let heldTable=''; // table of the order just saved: tapping it again starts another bill
 function holdOrder(){
@@ -3233,7 +3238,7 @@ function askTable(then){
   if(take){
     const btns=tableNames().flatMap(t=>{
       const all=tableBills(t),bills=all.filter(x=>x.lines.length);
-      return bills.length?bills.map(x=>`<button data-a="pickbill" data-t="${t}" data-id="${esc(x.id)}">${t} Bill ${all.indexOf(x)+1} · ${money(totals(x).total)}</button>`):[`<button data-a="picktable" data-t="${t}">${t} · free</button>`];
+      return bills.length?bills.map(x=>`<button data-a="pickbill" data-t="${t}" data-id="${esc(x.id)}">${t} Bill ${billNums(t).get(x.id)} · ${money(totals(x).total)}</button>`):[`<button data-a="picktable" data-t="${t}">${t} · free</button>`];
     }).join('');
     dialog(`<b>${needBill(o)?'Takeaway: add to which bill?':'Takeaway: link to a table?'}</b><div class="row gap" style="flex-wrap:wrap">${btns}</div><p class="mut">Optional. Pick a bill or table if the customer is sitting there.</p><div class="row gap"><button class="pri" data-a="pickno">No table</button><button data-a="closedlg">Back</button></div>`);return}
   dialog(`<b>${take?'Takeaway: link to a table?':'Which table?'}</b><div class="row gap" style="flex-wrap:wrap">${tableNames().map(t=>`<button data-a="picktable" data-t="${t}">${t}${take?'':billsTag(t)}</button>`).join('')}</div><p class="mut">${take?'Optional. Pick a table if the customer is sitting at one.':'A table with an open bill can take a second one. To add dishes to the open bill, tap Back and pick the table above the order.'}</p><div class="row gap">${take?'<button class="pri" data-a="pickno">No table</button>':'<button data-a="picktake">It is a takeaway</button>'}<button data-a="closedlg">Back</button></div>`);
@@ -3256,6 +3261,7 @@ document.addEventListener('input',e=>{if(e.target.id==='xprice')xTotal()});
 function addOther(){
   const dish=$('#xkot').checked,qty=+$('#xqty').textContent||1;
   const o=order(),price=Math.round((+$('#xprice').value||0)*100)/100,name=$('#xname').value.trim()||(dish?'':'Extra charge'),veg=true;
+  miss(['#xname',!name],['#xprice',!(price>0&&price<=100000)]);
   if(!name){say('Type the dish name.');$('#xname').focus();return}
   if(!(price>0&&price<=100000)){say('Enter the amount.');$('#xprice').focus();return}
   if(noTable(o)){askTable(addOther);return}
@@ -3291,11 +3297,24 @@ function sendKitchen(o,show){
   let auto=false;try{auto=localStorage.getItem('hyvs_rs-kotprint')==='1'}catch(e){}
   if(auto&&show)showText(made.map(t=>kotText(o,t)).join('\n\n'));
 }
+function billNums(t){
+  const l=tableBills(t).filter(x=>x.lines.length),m=new Map(),seen=new Set();
+  let top=Math.max(0,...l.map(x=>x.billAt===t&&x.billNo||0));
+  l.forEach(x=>{let n=x.billAt===t&&x.billNo||0;if(!n||seen.has(n))n=++top;seen.add(n);m.set(x.id,n)});
+  return m;
+}
+function stamp(t){
+  if(!t)return;const m=billNums(t);
+  tableBills(t).forEach(x=>{const n=m.get(x.id);if(n&&(x.billNo!==n||x.billAt!==t)){x.billNo=n;x.billAt=t;put('orders',x)}});
+}
 const where=o=>{
   if((o.type||'Dine-in')!=='Dine-in')return o.type+(o.table?' '+o.table:'');
-  const l=o.table&&o.id?tableBills(o.table):[],n=l.findIndex(x=>x.id===o.id);
-  return'Table '+(o.table||'?')+(l.length>1&&n>=0?' · Bill '+(n+1):'');
+  const m=o.table&&o.id?billNums(o.table):new Map(),n=m.get(o.id);
+  return'Table '+(o.table||'?')+(n&&(m.size>1||n>1)?' · Bill '+n:'');
 };
+/* a merged bill names every bill that went into it */
+const ownTake=o=>o.from?o.selfTake:o.keepPack;
+const title=o=>[...(o.from||[]),where(o)+(isDine(o)&&ownTake(o)?' (including takeaway)':'')].join(' + ');
 const isDine=o=>(o.type||'Dine-in')==='Dine-in';
 const tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 /* set once every kitchen ticket on the order has been marked served */
@@ -3310,7 +3329,7 @@ function billText(o){
   const t=totals(o),W=34,r=(a,b)=>a+' '.repeat(Math.max(1,W-a.length-b.length))+b,n=p=>(p/100).toFixed(2);
   return[cfg.hotel,cfg.address,'GSTIN: '+cfg.gstin,'FSSAI: '+cfg.fssai,o.paidAt?'TAX INVOICE   SAC 996331':'BILL - TO BE PAID','-'.repeat(W),
     ...(o.cancelled?['*** CANCELLED ***']:[]),...(o.id?['Order: '+orderRef(o)]:[]),
-    r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),...(o.at?[r('Ordered',tm(o.at))]:[]),...(servedAt(o)?[r('Served',tm(servedAt(o)))]:[]),...(o.paidAt?[r('Paid',tm(o.paidAt))]:[]),where(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
+    r(o.paidAt?'Bill: '+o.no:'Not yet paid',day(o.paidAt||o.at||Date.now())),...(o.at?[r('Ordered',tm(o.at))]:[]),...(servedAt(o)?[r('Served',tm(servedAt(o)))]:[]),...(o.paidAt?[r('Paid',tm(o.paidAt))]:[]),title(o),...(o.customer?['Customer: '+o.customer]:[]),...(o.type==='Delivery'?[...(o.phone?['Mobile: '+o.phone]:[]),...(o.address?['Deliver to: '+o.address]:[])]:[]),...(o.note?['Note: '+o.note]:[]),'-'.repeat(W),
     ...o.lines.filter(l=>l.code!=='PACK').flatMap(l=>[l.name+(l.take?' (Takeaway)':''),r('  '+l.qty+' x '+l.price.toFixed(2)+(l.comp?'  Complimentary':''),n(amount(l)))]),'-'.repeat(W),
     ...(packPaise(o)?[r('Items total',n(t.sub-packPaise(o))),r('Packing charge',n(packPaise(o)))]:[]),r('Subtotal',n(t.sub)),...(t.disc?[r('Discount '+o.disc+'%','-'+n(t.disc))]:[]),r('Taxable value',n(t.tax)),
     r('CGST @ '+t.rate/2+'%',n(t.half)),r('SGST @ '+t.rate/2+'%',n(t.half)),r('TOTAL (Rs)',n(t.total)),
@@ -3385,7 +3404,7 @@ async function complete(received){
   if((o.disc||0)>maxDisc()){say('Discount above '+maxDisc()+'% needs the owner.');return}
   const g=$('#given').value,method=$('#method').value;
   if(g!==''&&paise(g)<t.total){$('#bal').value='Short by '+money(t.total-paise(g));$('#given').focus();return}
-  if(o.type==='Delivery'&&!(o.address||'').trim()){say('Enter the delivery address first.');alertDialog('Enter the delivery address before settling this bill.');return}
+  if(o.type==='Delivery'&&!(o.address||'').trim()){miss(['#address',true]);say('Enter the delivery address first.');alertDialog('Enter the delivery address before settling this bill.');return}
   if(method==='UPI'&&received!==t.total){upiDialog(o,t);return}
   if(method==='Online'){
     const r=await payAsk(false);if(!r)return;
@@ -3494,12 +3513,12 @@ function doSplit(){
     const s=l.nokot?0:Math.min(q,sent[l.name]||0);if(s){sent[l.name]-=s;newSent[l.name]=(newSent[l.name]||0)+s}});
   o.lines=o.lines.filter(l=>l.qty);o.sent=sent;keep(o);
   const second={...blank(),id:uid('o'),at:Date.now(),type:o.type,table:o.table,address:o.address,customer:o.customer,phone:o.phone,disc:o.disc,lines:moved,sent:newSent,noPack:true};
-  put('orders',second);cur=second.id;$('#dlg').close();say('Second bill created. Settle each one separately.');render();
+  put('orders',second);stamp(second.table);cur=second.id;$('#dlg').close();say('Second bill created. Settle each one separately.');render();
 }
 function mergeGroups(o){
   return open().filter(x=>x.id!==o.id&&x.table&&x.type!=='Delivery'&&x.lines.length)
     .sort((a,b)=>a.table.localeCompare(b.table,undefined,{numeric:true})||(a.seq||a.at)-(b.seq||b.at))
-    .map(x=>({ids:[x.id],label:where(x),total:totals(x).total}));
+    .map(x=>({ids:[x.id],label:title(x),total:totals(x).total}));
 }
 function mergeDialog(){
   const o=order(),groups=o.id?mergeGroups(o):[];
@@ -3522,10 +3541,14 @@ function mergeInto(o,ids){
       o.type='Dine-in';o.table=d.table;
     }
   }
+  [o.table,...ids.map(id=>data.orders[id]?.table)].forEach(stamp);
+  const names={};ids.forEach(id=>{const x=data.orders[id];if(x&&isDine(x))names[id]=title(x)});
+  o.selfTake=o.selfTake??!!o.keepPack;
   ids.forEach(id=>{
     const x=data.orders[id];if(!x||x.paidAt||x.void)return;
     if((o.merged||[]).includes(id)){drop('orders',id);return}
     o.merged=[...(o.merged||[]),id];
+    if(isDine(x))o.from=[...(o.from||[]),names[id]];else o.selfTake=true;
     if(!isDine(x))unsent(x).filter(i=>i.qty>0).forEach(i=>{o.parcel=o.parcel||{};o.parcel[i.name]=(o.parcel[i.name]||0)+i.qty});
     x.lines.forEach(l=>{const take=l.code!=='PACK'&&isDine(o)&&(!isDine(x)||!!l.take),same=o.lines.find(a=>a.code===l.code&&a.price===l.price&&!a.comp===!l.comp&&!a.take===!take&&a.why===l.why);same?same.qty+=l.qty:o.lines.push({...l,...(take?{take}:{})})});
     if(isDine(x))for(const k in x.parcel||{}){o.parcel=o.parcel||{};o.parcel[k]=(o.parcel[k]||0)+x.parcel[k]}
@@ -3616,7 +3639,7 @@ function drawPos(){
   for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
   const mine=dine&&o.table?tableBills(o.table):[];
   $('#tables').innerHTML=tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
-    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
+    (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
   if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label><small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
@@ -3626,7 +3649,8 @@ function drawTotals(){
   $('#grand').textContent=money(t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((paise(g)-t.total)/100).toFixed(2);
 
-  const n=o.lines.reduce((a,l)=>a+l.qty,0),j=$('#jump');j.disabled=!n;j.textContent=`View bill (${n} ${n===1?'item':'items'}, ${money(t.total)})`;
+  const n=o.lines.reduce((a,l)=>a+l.qty,0),j=$('#jump');j.disabled=!n;
+  $('[data-a=preview]').disabled=$('#hold').disabled=!o.lines.some(l=>l.code!=='PACK');j.textContent=`View bill (${n} ${n===1?'item':'items'}, ${money(t.total)})`;
   const k=unsent(o).length;$('[data-a=kot]').classList.toggle('pri',!!k);$('[data-a=kot]').disabled=!k||!ready;
   kitchenStatus(o,k);
   syncPay();
@@ -3727,6 +3751,9 @@ function comboLabel(x){
   return`<span class="offer">OFFER${save>0?' · Save ₹'+save:''}</span><br>${esc(x.title||x.name)}<small class="mut parts">${esc(comboParts(x))}</small>`;
 }
 let comboFind='';
+/* outline every field that is missing or wrong, and go to the first */
+const miss=(...list)=>{const bad=list.filter(x=>x[1]).map(x=>$(x[0])).filter(Boolean);bad.forEach(e=>e.classList.add('miss'));bad[0]?.focus?.()};
+['input','change'].forEach(n=>document.addEventListener(n,e=>e.target.classList?.remove('miss'),true));
 const comboChosen=()=>cfg.menu.filter(x=>!x.combo&&comboForm.qty[x.code]>0);
 function comboSaving(){
   const full=listPrice(comboChosen().map(x=>({code:x.code,qty:comboForm.qty[x.code]}))),price=+comboForm.price||0;
@@ -3746,7 +3773,7 @@ function comboPicked(){
 }
 function comboStep(code,by){
   comboForm.qty[code]=Math.min(9,Math.max(0,(comboForm.qty[code]||0)+by));
-  $('#combopicked').innerHTML=comboPicked();$('#combosaving').textContent=comboSaving();$('#comboerr').textContent='';
+  $('#combopicked').innerHTML=comboPicked();$('#combopicked').classList.remove('miss');$('#combosaving').textContent=comboSaving();$('#comboerr').textContent='';
 }
 function comboPanel(m){
   return`<div class="panel gap"><details id="combos" ${comboOpen?'open':''}><summary><b>Combo offers</b></summary>
@@ -3769,8 +3796,9 @@ document.addEventListener('input',e=>{
 function saveCombo(){
   if(!isOwner())return;
   const parts=cfg.menu.filter(x=>!x.combo&&comboForm.qty[x.code]>0).map(x=>({code:x.code,qty:comboForm.qty[x.code]})),title=comboForm.title.trim(),price=+comboForm.price;
-  const bad=!title?'Give the combo a name.':!(price>0)?'Enter the combo price.':parts.reduce((a,p)=>a+p.qty,0)<2?'Pick at least two items.':'';
-  if(bad){$('#comboerr').textContent=bad;return}
+  const few=parts.reduce((a,p)=>a+p.qty,0)<2;
+  const bad=[!title&&'Give the combo a name.',few&&'Pick at least two items.',!(price>0)&&'Enter the combo price.'].filter(Boolean).join(' ');
+  if(bad){$('#comboerr').textContent=bad;miss(['#combotitle',!title],['#combofind',few],['#combopicked',few],['#comboprice',!(price>0)]);return}
   let code=comboForm.code,n=1;if(!code){while(cfg.menu.some(x=>x.code==='CB'+n))n++;code='CB'+n}
   const old=cfg.menu.find(x=>x.code===code),dishes=parts.map(p=>cfg.menu.find(x=>x.code===p.code));
   const item={code,title,price,cat:'Combo offers',veg:dishes.every(d=>d.veg),icon:'🍱',combo:parts,slots:old?.slots||[]};
@@ -3961,7 +3989,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.22';
+const APP_VERSION='7.26';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4022,8 +4050,8 @@ const actions={
     if(sent&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}
     dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p><div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
   docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,why=$('#vwhy').value,note=$('#vreason').value.trim(),reason=why==='Other'?'Other: '+note:why;
-    if(!why){$('#verr').textContent='Select a reason.';return}
-    if(why==='Other'&&note.length<3){$('#verr').textContent='Write a comment for Other.';$('#vreason').focus();return}
+    if(!why){miss(['#vwhy',true]);$('#verr').textContent='Select a reason.';return}
+    if(why==='Other'&&note.length<3){miss(['#vreason',true]);$('#verr').textContent='Write a comment for Other.';$('#vreason').focus();return}
     $('#dlg').close();document.activeElement?.blur();
     if(o.id){o.void={at:Date.now(),reason,by:serverRole()?db.who():'Counter'};put('orders',o)}
     fresh();render();toast('Order cancelled.')},
@@ -4057,7 +4085,7 @@ const actions={
   move:moveDialog,split:splitDialog,merge:mergeDialog,dosplit:doSplit,
   domerge:()=>doMerge(),
   tablegroup:(b,d)=>{
-    const bill=tableBills(d.t).find(x=>x.lines.length);if(!bill||!openOrder(bill.id))return;
+    const bill=tableBills(d.t).find(x=>x.id===d.id);if(!bill||!openOrder(bill.id))return;
     joinTable(order());render();
   },
 
@@ -4068,14 +4096,14 @@ const actions={
     $('#shares').innerHTML=`<p>${n-1} × ${money(each)} and 1 × ${money(last)}</p>`+(cfg.upi?qrSvg(upiLink(each,where(order())))+`<small>QR for one share of ${money(each)}</small>`:'')+'<p class="mut">Settle the bill once everyone has paid.</p>'},
   served:(b,d)=>{const o=data.orders[d.id];o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,servedAt:Date.now(),servedBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render()},
   compok:(b,d)=>{const note=$('#why2').value.trim();
-    if(note.length<3){$('#whyerr').textContent='Write a comment before marking it complimentary.';$('#why2').focus();return}
+    if(note.length<3){miss(['#why2',true]);$('#whyerr').textContent='Write a comment before marking it complimentary.';$('#why2').focus();return}
     const o=order(),l=o.lines[+d.i];if(l){l.comp=true;l.why=$('#why').value+': '+note;keep(o)}$('#dlg').close();document.activeElement?.blur();render()},
   custlook:()=>{const phone=$('#phone').value.trim();
     dialog(`<b>Customer</b><p id="cstat" class="mut" role="status"></p><div style="display:grid;gap:8px"><label>Phone<input id="cphone" inputmode="numeric" maxlength="10" value="${esc(phone)}"></label><label>First name<input id="cfirst" maxlength="40"></label><label>Last name<input id="clast" maxlength="40"></label><label>Email<input id="cmail" type="email" maxlength="80"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="coffer" style="width:auto"> Agrees to get offers</label><p id="cerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="custsave">Save and use</button><button data-a="closedlg">Cancel</button></div></div>`);
     custFill(phone)},
   custsave:()=>{const phone=$('#cphone').value.trim(),first=$('#cfirst').value.trim(),last=$('#clast').value.trim(),email=$('#cmail').value.trim();
-    if(!phoneOk(phone)){$('#cerr').textContent='Enter a 10-digit mobile number.';return}
-    if(email&&!mailOk(email)){$('#cerr').textContent='Check the email address.';return}
+    if(!phoneOk(phone)){miss(['#cphone',true]);$('#cerr').textContent='Enter a 10-digit mobile number.';return}
+    if(email&&!mailOk(email)){miss(['#cmail',true]);$('#cerr').textContent='Check the email address.';return}
     const o=order(),name=[first,last].filter(Boolean).join(' '),old=data.customers['c'+phone]||{},offers=$('#coffer').checked;
     Object.assign(o,{phone,customer:name,email,offers});
     put('customers',{...old,id:'c'+phone,phone,name,first,last,email,offers,visits:pastVisits(phone),at:Date.now()});
@@ -4084,7 +4112,7 @@ const actions={
     if(!saveCustomer(o,0)){say('Enter a 10-digit mobile number first.');$('#phone').focus();return}say('Customer saved.');render()},
   mailask:(b,d)=>askMail(d),
   mailcancel:()=>$('#maildlg').close(),
-  mailbill:(b,d)=>{const m=$('#mailto').value.trim();if(!mailOk(m)){$('#mailerr').textContent='Enter a valid email address.';return}
+  mailbill:(b,d)=>{const m=$('#mailto').value.trim();if(!mailOk(m)){miss(['#mailto',true]);$('#mailerr').textContent='Enter a valid email address.';return}
     const c=phoneOk(d.phone)&&data.customers['c'+d.phone];if(c&&c.email!==m)put('customers',{...c,email:m});
     const text=$('#dlg pre').textContent;$('#maildlg').close();
     location.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent((cfg.hotel||'HYVS_RS')+' '+d.subject)+'&body='+encodeURIComponent(text)},
@@ -4115,7 +4143,7 @@ const actions={
   mapstart:()=>{if(isOwner()&&ready)startStock()},
   mapsuggest:()=>{if(isOwner()&&ready)suggestRecipes()},
   mapadd:()=>{const m=cfg.menu.find(x=>x.code===mapDish),x=data.stock[$('#mapitem').value],q=+$('#mapqty').value;
-    if(!isOwner()||!m||!x||!(q>0)){say('Choose the grocery item and enter a quantity.');return}
+    if(!isOwner()||!m||!x||!(q>0)){miss(['#mapitem',!x],['#mapqty',!(q>0)]);say('Choose the grocery item and enter a quantity.');return}
     setRecipe(m.code,[...(m.recipe||[]).filter(r=>r.id!==x.id),{id:x.id,qty:num(q/factor(x.unit))}])},
   mapdel:(b,d)=>{const m=cfg.menu.find(x=>x.code===mapDish);if(isOwner()&&m)setRecipe(m.code,m.recipe.filter(r=>r.id!==d.id))},
   mapready:()=>{const m=cfg.menu.find(x=>x.code===mapDish);if(!isOwner()||!m)return;
@@ -4123,25 +4151,25 @@ const actions={
     if(!x){x={id:uid('s'),name:m.name,qty:0,unit:'pieces',min:0};put('stock',x)}
     setRecipe(m.code,[{id:x.id,qty:1}]);say(m.name+' is a ready item. Enter how many you have below.')},
   iadd:()=>{const name=val('iname').trim(),q=+val('iqty');
-    if(!name||val('iqty')===''||q<0){say('Enter the stock item name and quantity.');return}
+    if(!name||val('iqty')===''||q<0){miss(['#iname',!name],['#iqty',val('iqty')===''||q<0]);say('Enter the stock item name and quantity.');return}
     if(Object.values(data.stock).some(x=>x.name.toLowerCase()===name.toLowerCase())){say('Already in stock. Use Bought on its row.');return}
     put('stock',{id:uid('s'),name,qty:num(q),unit:val('iunit')||'kg',min:Math.max(0,+val('imin')||0)});delete form.iname;delete form.iqty;delete form.imin;render()},
-  stock:(b,d)=>{const q=+val('q'+d.id),x=data.stock[d.id];if(!(q>0)){say('Enter a quantity first.');return}
+  stock:(b,d)=>{const q=+val('q'+d.id),x=data.stock[d.id];if(!(q>0)){miss(['#q'+d.id,true]);say('Enter a quantity first.');return}
     /* never leave a negative figure behind */
     put('stock',{...x,qty:num(x.qty+Math.max(q*d.s,-Math.max(0,onHand(x))))});delete form['q'+d.id];render()},
   slink:(b,d)=>{const code=$('#ld'+d.id).value,qty=+$('#lq'+d.id).value,m=cfg.menu.find(m=>m.code===code);
-    if(!m){say('Choose the dish first.');return}
-    if(!(qty>0)){say('Enter how much one portion uses.');return}
+    if(!m){miss(['#ld'+d.id,true],['#lq'+d.id,!(qty>0)]);say('Choose the dish first.');return}
+    if(!(qty>0)){miss(['#lq'+d.id,true]);say('Enter how much one portion uses.');return}
     m.recipe=[...(m.recipe||[]).filter(r=>r.id!==d.id),{id:d.id,qty}];saveCfg();b.blur();say(m.name+' is linked. New bills will reduce this stock.');render()},
   idel:(b,d)=>sure(b,d)&&(drop('stock',d.id),render()),
   copybuy:b=>copyText([...document.querySelectorAll('#page li')].map(l=>l.textContent).join('\n')).then(()=>b.textContent='Copied'),
   closeday:()=>{const date=val('cdate')||ymd(Date.now()),f=dayFigures(date);
-    if(['ccash','cupi','ccard'].some(k=>val(k)==='')){say('Enter the cash counted, UPI received and card total. Use 0 if there were none.');return}
+    if(['ccash','cupi','ccard'].some(k=>val(k)==='')){miss(...['ccash','cupi','ccard'].map(k=>['#'+k,val(k)==='']));say('Enter the cash counted, UPI received and card total. Use 0 if there were none.');return}
     put('closings',{id:'d'+date,date,opening:+val('copen')||0,cash:+val('ccash'),upi:+val('cupi'),card:+val('ccard'),note:val('cnote'),dCash:paise(val('ccash'))-(paise(val('copen'))+f.cash-f.cashOut),dUpi:paise(val('cupi'))-f.upi,dCard:paise(val('ccard'))-f.card,at:Date.now()});say('Day closing saved.');render()},
-  eadd:()=>{const amt=+val('eamt');if(!(amt>0)){say('Enter the amount.');return}
+  eadd:()=>{const amt=+val('eamt');if(!(amt>0)){miss(['#eamt',true]);say('Enter the amount.');return}
     put('expenses',{id:uid('e'),date:val('edate')||ymd(Date.now()),cat:val('ecat')||'Purchases',note:val('enote'),amt,mode:val('emode')||'Cash'});delete form.eamt;delete form.enote;render()},
   edel:(b,d)=>sure(b,d)&&(drop('expenses',d.id),render()),
-  offer:(b,d)=>{if(!val('offer').trim()){say('Type the offer message first.');return}
+  offer:(b,d)=>{if(!val('offer').trim()){miss(['#offer',true]);say('Type the offer message first.');return}
     const c=data.customers[d.id];b.outerHTML=waLink(c.phone,offerText(),'Open WhatsApp')},
   stop:(b,d)=>{put('customers',{...data.customers[d.id],offers:false});render()},
   csv:()=>exportFile('csv'),gst:()=>exportFile('gst'),backup:()=>exportFile('backup'),
@@ -4157,6 +4185,7 @@ const actions={
   ssave:async()=>{
     if(savingStaff){say('Still saving the last person.');return}
     const id=editStaff,old=staff.find(s=>s.id===id),x={id,name:val('sname').trim(),role:val('srole')||'cashier',phone:val('sphone'),pin:val('spin'),active:old?old.active:true};
+    miss(['#sname',!x.name],['#spin',(!old&&!x.pin)||!!(x.pin&&!/^[A-Za-z0-9]{6,20}$/.test(x.pin))]);
     if(!x.name){say('Enter a name.');return}
     if((!old&&!x.pin)||(x.pin&&!/^[A-Za-z0-9]{6,20}$/.test(x.pin))){say('A PIN is 6 to 20 letters or numbers.');return}
     // show the person straight away, and put things back if Google refuses
@@ -4203,8 +4232,9 @@ document.addEventListener('click',e=>{
   else if(d.rm&&isOwner()){if(!sure(b,d))return;cfg.menu=cfg.menu.filter(x=>x.code!==d.rm);if(editing===d.rm)editing=null;b.blur();saveCfg();render()}
   else if(b.id==='msave'&&isOwner()){
     const name=$('#mn').value.trim(),price=+$('#mp').value,code=editing||$('#mc').value.trim().toUpperCase()||'X'+Date.now().toString(36).toUpperCase();
+    miss(['#mn',!name],['#mp',!(price>0)]);
     if(!name||!(price>0)){$('#merr').textContent='Enter a name and a price.';return}
-    if(!editing&&cfg.menu.some(x=>x.code===code)){$('#merr').textContent='That code is already used.';return}
+    if(!editing&&cfg.menu.some(x=>x.code===code)){miss(['#mc',true]);$('#merr').textContent='That code is already used.';return}
     const old=cfg.menu.find(x=>x.code===code);
     const rows=null;
     if(rows?.some(r=>!(r.qty>0))){$('#merr').textContent='Enter how much stock one portion uses.';return}

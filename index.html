@@ -2739,6 +2739,12 @@ window.appStore = async function () {
     cancelOld: x => api('cancelold', x),
     find: date => api('find', { date }),
     userChoices: () => savePeople().then(cachedPeople),
+    /* forget who is signed in on this device; refused while a change is still being saved */
+    logout: () => {
+      if (busy) return false;
+      ['hyvs_rs-token', 'hyvs_rs-cache', 'hyvs_rs-pick'].forEach(k => set(k, ''));
+      location.reload(); return true;
+    },
     switchUser: id => {
       if (busy) { status('Still saving. Try again in a moment.'); return; }
       set('hyvs_rs-pick', id ? JSON.stringify({ id }) : '');
@@ -3142,7 +3148,7 @@ function drawAvail(){
   const top=l.scrollTop;l.innerHTML=availRows();l.scrollTop=top;
 }
 /* kitchen reminders: not sent after 5 minutes, not served after 15, then every 5 minutes until done or snoozed */
-const REMIND=5*6e4,LATE=15*6e4,snoozed={},buzzed={};
+const REMIND=5*6e4,LATE=15*6e4,PAYLATE=20*6e4,snoozed={},buzzed={};
 function kitchenDue(now){
   const ready_=all().filter(o=>!o.void&&!o.cancelled).flatMap(o=>{
     const ks=cooking(o).filter(k=>k.readyAt&&!k.servedAt&&!k.noteOnly&&now-k.at<864e5);if(!ks.length)return[];
@@ -3151,6 +3157,9 @@ function kitchenDue(now){
   return ready_.concat(open().flatMap(o=>{const out=[],waiting=(o.kots||[]).filter(k=>!k.servedAt&&!k.readyAt&&k.items.some(i=>i.qty>0));
     if(toSend(o)&&now-(o.unsentAt||o.at)>=REMIND)out.push({o,key:o.id+':send',text:'not yet sent to the kitchen',mins:Math.floor((now-(o.unsentAt||o.at))/6e4)});
     if(waiting.length){const at=Math.min(...waiting.map(k=>k.at));if(now-at>LATE)out.push({o,key:o.id+':serve',text:'not yet served',mins:Math.floor((now-at)/6e4)})}
+    const made=cooking(o).filter(k=>!k.noteOnly);
+    if(o.lines.length&&made.length&&made.every(k=>k.servedAt)&&!toSend(o)){const at=Math.max(...made.map(k=>k.servedAt));
+      if(now-at>=PAYLATE)out.push({o,key:o.id+':pay',text:'served, but the bill of '+money(totals(o).total)+' is not paid yet',mins:Math.floor((now-at)/6e4)})}
     return out})).concat(all().filter(o=>(o.paidAt||o.due?.kind==='later')&&!o.void&&!o.cancelled).flatMap(o=>{
       const since=o.paidAt||o.due.at,late=cooking(o).some(k=>!k.servedAt&&!k.readyAt&&!k.noteOnly&&now-k.at<864e5);
       return late&&now-since>=REMIND?[{o,key:o.id+':paid',paid:true,text:(o.paidAt?'bill paid':'pay later')+', but not marked served. Was it served?',mins:Math.floor((now-since)/6e4)}]:[]})).filter(x=>!(snoozed[x.key]>now));
@@ -3393,10 +3402,73 @@ function addOther(){
   same?same.qty+=qty:o.lines.push({code:uid('MISC-'),name,price,veg,cat:'Other',qty,...(dish?{}:{nokot:true})});
   $('#xname').value=$('#xprice').value='';$('#xqty').textContent='1';$('#xtot').textContent=money(0);$('#xkot').checked=true;xShow(false);keep(o);say(name+' added.');render();
 }
+/* plates the kitchen has finished (ready or served), by dish name */
+const cooked=(o,name)=>cooking(o).filter(k=>k.done||k.servedAt).reduce((a,k)=>a+k.items.reduce((b,i)=>b+(i.name===name?i.qty:0),0),0);
+/* plates of this dish on the order that are not cooked yet: these can simply be removed */
+const loose=(o,name)=>Math.max(0,o.lines.filter(l=>l.name===name&&!l.wasted).reduce((a,l)=>a+l.qty,0)-cooked(o,name));
+/* take n finished plates off the tickets, ready ones before served ones */
+function takeCooked(o,name,n){
+  const kots=(o.kots||[]).map(k=>({...k,items:k.items.map(i=>({...i}))})),emptied=new Set();
+  [...kots].reverse().filter(k=>k.done||k.servedAt).sort((a,b)=>!!a.servedAt-!!b.servedAt).forEach(k=>k.items.forEach(i=>{
+    if(i.name!==name||i.qty<=0||!n)return;const m=Math.min(n,i.qty);i.qty-=m;n-=m;if(!i.qty)emptied.add(k.id)}));
+  o.kots=kots.map(k=>({...k,items:k.items.filter(i=>i.qty)})).filter(k=>k.items.length||!emptied.has(k.id));
+}
+let hot=null; // the cooked plates being asked about
+const lineId=l=>JSON.stringify([l.code,l.name,l.price,!!l.comp,l.why||'',!!l.take]);
+function cookedDialog(o,l,n){
+  if(!o.id)return;hot={order:o.id,line:lineId(l),n};
+  const others=open().filter(x=>x.id!==o.id&&x.lines.length),free=tableNames().filter(t=>t!==o.table&&!tableBills(t).some(x=>x.lines.length));
+  dialog(`<b>${n} × ${esc(l.name)} is already prepared</b><p class="mut">Does another customer want it?</p><p><b>Give it to</b></p><div class="row gap" style="flex-wrap:wrap">${others.map(x=>`<button data-a="giveto" data-id="${esc(x.id)}">${esc(where(x))}</button>`).join('')}${free.map(t=>`<button data-a="giveto" data-t="${t}">${t} · free</button>`).join('')}</div>
+  <hr><p><b>No one wants it</b></p><p class="mut">It is cancelled and shown on the bill as free.</p><div class="gap"><select id="wwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Long waiting time','Wrong dish made','Food quality issue','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><label for="wnote">Comment (needed for Other)</label><input id="wnote" maxlength="100"><p id="werr" class="neg" role="alert"></p>
+  <div class="row gap"><button class="pri" data-a="waste">Cancel it, no charge</button><button data-a="closedlg">Keep the dish</button></div>`);
+}
+/* the order and line asked about, unless they changed while the question was open */
+function hotLine(){
+  const o=hot&&data.orders[hot.order],i=o?o.lines.findIndex(l=>lineId(l)===hot.line):-1;
+  if(!o||o.paidAt||o.void||i<0||o.lines[i].qty<hot.n){$('#dlg').close();say('The order changed. Please try again.',true);render();return null}
+  return{o,i,l:o.lines[i],n:hot.n};
+}
+function giveTo(d){
+  if(stillOld())return;const h=hotLine();if(!h)return;
+  const{o,i,l,n}=h,name=l.name,from=where(o);
+  const to=d.id?data.orders[d.id]:{...blank(),id:uid('o'),at:Date.now(),table:d.t,lines:[]};
+  if(!to||to.paidAt||to.void){$('#dlg').close();say('That order is closed. Please try again.',true);return}
+  // the receiving order is saved first, so the dish cannot get lost on the way
+  const line={...l,qty:n};['pk','take','comp','why','wasted'].forEach(k=>delete line[k]);
+  to.lines=[...to.lines];const same=to.lines.find(a=>a.name===line.name&&a.code===line.code&&a.price===line.price&&!a.comp&&!a.take);
+  if(same)same.qty+=n;else to.lines.push(line);
+  to.sent={...(to.sent||{})};to.sent[name]=(to.sent[name]||0)+n;to.wasSent=true;
+  to.kots=[...(to.kots||[]),{id:uid('k'),at:Date.now(),items:[{name,qty:n}],note:to.note||'',done:true,readyAt:Date.now(),readyBy:serverRole()?db.who():'Counter',pack:!isDine(to),movedFrom:from}];
+  keep(to);
+  o.sent={...(o.sent||{})};o.sent[name]=Math.max(0,(o.sent[name]||0)-n);takeCooked(o,name,n);
+  l.qty-=n;if(!l.qty)o.lines.splice(i,1);
+  if(o.lines.length)keep(o);else{drop('orders',o.id);cur=null;draft=blank()}
+  $('#dlg').close();document.activeElement?.blur();render();toast(n+' × '+name+' moved from '+from+' to '+where(to)+'.');
+}
+function waste(){
+  if(stillOld())return;const why=$('#wwhy').value,note=$('#wnote').value.trim();
+  if(!why){miss(['#wwhy',true]);$('#werr').textContent='Select a reason.';return}
+  if(why==='Other'&&note.length<3){miss(['#wnote',true]);$('#werr').textContent='Write a comment for Other.';return}
+  const h=hotLine();if(!h)return;
+  const{o,i,l,n}=h,text='Cancelled after cooking: '+why+(note?' - '+note:''),line={...l,qty:n,comp:true,why:text,wasted:true};
+  takeCooked(o,l.name,n);
+  const same=o.lines.find(a=>a.wasted&&lineId(a)===lineId(line));
+  l.qty-=n;if(same)same.qty+=n;else o.lines.splice(i+1,0,line);
+  if(!l.qty)o.lines.splice(o.lines.indexOf(l),1);
+  keep(o);$('#dlg').close();document.activeElement?.blur();render();toast(n+' × '+line.name+' cancelled, not charged.');
+}
 function setQty(o,i,q){
   const l=o.lines[i],m=cfg.menu.find(x=>x.code===l.code),n=m&&left(m);
   if(q>l.qty&&isOut(l.code)){toast(l.name+' is out of stock.');q=l.qty}
   else if(q>l.qty&&n!=null&&q>l.qty+n){q=l.qty+n;say('Only '+n+' more '+l.name+' in stock.')}
+  const off=l.qty-Math.max(0,q);
+  if(off>0&&!l.nokot){
+    if(l.wasted){toast('This records a cooked dish that was cancelled. Untick Free if the customer takes it after all.');render();return}
+    const soft=Math.min(off,loose(o,l.name)),made=off-soft;
+    if(made>0){ // uncooked plates go at once; for cooked ones, ask
+      if(soft){l.qty-=soft;if(l.take){o.parcel=o.parcel||{};o.parcel[l.name]=Math.max(0,(o.parcel[l.name]||0)-soft)}keep(o)}
+      render();cookedDialog(o,l,made);return}
+  }
   if(l.take&&!l.nokot){o.parcel=o.parcel||{};o.parcel[l.name]=Math.max(0,(o.parcel[l.name]||0)+Math.max(0,q)-l.qty)}
   if(q<1){if(l.code==='PACK')o.noPack=true;o.lines.splice(i,1)}else l.qty=q;
   keep(o);render();
@@ -3421,7 +3493,7 @@ function retract(o){
     let extra=sent[name]-(now[name]||0);sent[name]=now[name]||0;
     const packed=kots.filter(k=>k.pack).reduce((a,k)=>a+k.items.reduce((b,i)=>b+(i.name===name?i.qty:0),0),0);
     const packFirst=isDine(o)&&packed>(take[name]||0);
-    [...kots].reverse().filter(k=>!k.servedAt).sort((a,b)=>packFirst?!!b.pack-!!a.pack:!!a.pack-!!b.pack).forEach(k=>k.items.forEach(i=>{
+    [...kots].reverse().filter(k=>!k.servedAt).sort((a,b)=>!!a.done-!!b.done||(packFirst?!!b.pack-!!a.pack:!!a.pack-!!b.pack)).forEach(k=>k.items.forEach(i=>{
       if(i.name!==name||i.qty<=0||!extra)return;const n=Math.min(extra,i.qty);i.qty-=n;extra-=n;if(!i.qty)emptied.add(k.id)}));
   });
   o.sent=sent;o.wasSent=true;
@@ -4206,7 +4278,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.43';
+const APP_VERSION='7.45';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4280,7 +4352,7 @@ const actions={
   cancelorder:()=>{const o=order(),sent=(o.kots||[]).length;
     if(!o.lines.length&&!o.id)return;
     if((sent||o.wasSent)&&isWaiter()){alertDialog('The kitchen already has this order. Ask the cashier or owner to cancel it.');return}
-    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p><div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Customer left unpaid','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
+    dialog(`<b>Cancel this order?</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}${sent?'. The kitchen will be told to stop.':''}</p>${o.lines.some(l=>!l.nokot&&cooked(o,l.name))?'<p class="neg">Some dishes are already prepared. To give one to another table, close this and tap − on that dish.</p>':''}<div class="gap"><select id="vwhy" aria-label="Reason"><option value="">Select a reason</option>${['Customer changed mind','Customer left','Customer left unpaid','Long waiting time','Wrong order entered','Item not available','Duplicate order','Other'].map(r=>`<option>${r}</option>`).join('')}</select></div><div id="vother" hidden><label for="vreason">Comment (required)</label><textarea id="vreason" rows="2" maxlength="100" placeholder="Say what happened"></textarea></div><p id="verr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="docancelorder">Cancel order</button><button data-a="closedlg">Keep it</button></div>`)},
   docancelorder:()=>{const o=order(),sent=(o.kots||[]).length,why=$('#vwhy').value,note=$('#vreason').value.trim(),reason=why==='Other'?'Other: '+note:why;
     if(!why){miss(['#vwhy',true]);$('#verr').textContent='Select a reason.';return}
     if(why==='Other'&&note.length<3){miss(['#vreason',true]);$('#verr').textContent='Write a comment for Other.';$('#vreason').focus();return}
@@ -4432,9 +4504,12 @@ const actions={
   user:async()=>{
     const others=(await db.userChoices()).filter(p=>p.name!==db.who());
     const me=db.myId();
-    dialog(`<div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><button data-a="closedlg">Close</button>`);
+    dialog(`<div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><p id="logouterr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="logout">Log out</button><button data-a="closedlg">Close</button></div>`);
   },
   switchto:(b,d)=>db.switchUser(d.id),
+  giveto:(b,d)=>giveTo(d),
+  waste:()=>waste(),
+  logout:()=>{if(!db.logout())$('#logouterr').textContent='A change is still being saved. Try again in a moment. If there is no internet, wait until it is back.'},
   nophoto:(b,d)=>sendPhoto(d.id,''),
   nologo:()=>{if(!isOwner())return;cfg.logo='';saveCfg();showName();document.activeElement.blur();render()},
   ssave:async()=>{
@@ -4504,7 +4579,7 @@ document.addEventListener('change',e=>{if(e.target.id==='vwhy'){$('#vother').hid
 document.addEventListener('change',e=>{
   const x=e.target;if(x.dataset.free===undefined)return;
   const o=order(),i=+x.dataset.free,l=o.lines[i];x.blur();
-  if(!x.checked){l.comp=false;delete l.why;keep(o);render();return}
+  if(!x.checked){l.comp=false;delete l.why;delete l.wasted;keep(o);render();return}
   x.checked=false;askWhy(l,i);
 });
 document.addEventListener('input',e=>{

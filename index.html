@@ -204,6 +204,12 @@ input.hasx,textarea.hasx{padding-right:34px!important;background-image:url("data
 #cart .cl .sub button[data-a=take]{padding:4px 11px;min-width:0}
 #cart .cl .sub button[data-del]{flex:none;margin-left:auto;width:36px;min-width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .tokenline{font-size:17px;font-weight:700;margin:6px 0}.tokenline b{font-size:34px;color:var(--acc);vertical-align:middle;margin-left:6px}
+#pickdlg{width:min(640px,96vw);height:min(760px,92vh);padding:0;flex-direction:column}#pickdlg[open]{display:flex}
+.pickbar{padding:14px 16px 8px;border-bottom:1px solid var(--line)}.pickbar .row{flex-wrap:wrap;margin:8px 0}#pickdlg #pickq{flex:1 1 180px;margin:0}#pickdlg select{margin:0;flex:1 1 140px;width:auto}
+#picklist{flex:1;overflow:auto;padding:0 16px}.pickhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);padding:10px 0 6px;border-bottom:2px solid var(--line);z-index:1}
+.pickhead label{display:flex!important;gap:6px;align-items:center;font-size:14px}.pickrow{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:52px}.pickrow label{display:flex!important;flex:1;gap:10px;align-items:center;margin:0;min-height:48px;cursor:pointer}.pickrow.on label{opacity:.55;cursor:default}
+#pickdlg input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}.pickprice{white-space:nowrap}#pickdlg .pickprice input{width:84px;margin:0 0 0 4px}.pickfoot{display:flex;gap:10px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.kbtns [data-a=served]{flex:1 0 100%;grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -2840,9 +2846,174 @@ S55|Sweet Pongal|60|Dessert
 S56|Carrot Halwa|80|Dessert
 S57|Mysore Pak (2 pcs)|60|Dessert
 S58|Semiya Payasam|60|Dessert`;
+/* dishes to choose from: code|name|price|category|veg or not|cuisine. Prices are only a starting point. */
+const MORE=`P01|Paneer Tikka Masala|250|Main course|v|North Indian
+P02|Kadai Paneer|240|Main course|v|North Indian
+P03|Palak Paneer|230|Main course|v|North Indian
+P04|Shahi Paneer|250|Main course|v|North Indian
+P05|Matar Paneer|220|Main course|v|North Indian
+P06|Paneer Bhurji|220|Main course|v|North Indian
+P07|Malai Kofta|240|Main course|v|North Indian
+P08|Dal Makhani|200|Main course|v|North Indian
+P09|Dal Fry|150|Main course|v|North Indian
+P10|Chana Masala|170|Main course|v|North Indian
+P11|Rajma Masala|170|Main course|v|North Indian
+P12|Aloo Gobi|160|Main course|v|North Indian
+P13|Aloo Matar|150|Main course|v|North Indian
+P14|Jeera Aloo|140|Main course|v|North Indian
+P15|Bhindi Masala|170|Main course|v|North Indian
+P16|Baingan Bharta|170|Main course|v|North Indian
+P17|Mix Vegetable Curry|190|Main course|v|North Indian
+P18|Navratan Korma|240|Main course|v|North Indian
+P19|Mushroom Masala|220|Main course|v|North Indian
+P20|Kadai Vegetable|200|Main course|v|North Indian
+P21|Methi Malai Matar|220|Main course|v|North Indian
+P22|Sarson Ka Saag|200|Main course|v|North Indian
+P23|Kadhi Pakora|160|Main course|v|North Indian
+P24|Veg Thali|220|Main course|v|North Indian
+P25|Chicken Tikka Masala|320|Main course|n|North Indian
+P26|Kadai Chicken|300|Main course|n|North Indian
+P27|Chicken Curry|260|Main course|n|North Indian
+P28|Chicken Korma|310|Main course|n|North Indian
+P29|Palak Chicken|300|Main course|n|North Indian
+P30|Chicken Do Pyaza|300|Main course|n|North Indian
+P31|Mutton Rogan Josh|420|Main course|n|North Indian
+P32|Keema Matar|340|Main course|n|North Indian
+P33|Fish Curry|300|Main course|n|North Indian
+P34|Prawn Masala|360|Main course|n|North Indian
+P35|Egg Bhurji|120|Main course|n|North Indian
+P36|Non-veg Thali|300|Main course|n|North Indian
+P37|Tandoori Roti|25|Breads|v|North Indian
+P38|Butter Roti|30|Breads|v|North Indian
+P39|Plain Naan|40|Breads|v|North Indian
+P40|Garlic Naan|60|Breads|v|North Indian
+P41|Cheese Naan|90|Breads|v|North Indian
+P42|Butter Kulcha|50|Breads|v|North Indian
+P43|Amritsari Kulcha|90|Breads|v|North Indian
+P44|Laccha Paratha|50|Breads|v|North Indian
+P45|Aloo Paratha|80|Breads|v|North Indian
+P46|Paneer Paratha|100|Breads|v|North Indian
+P47|Gobi Paratha|80|Breads|v|North Indian
+P48|Phulka (2 pcs)|30|Breads|v|North Indian
+P49|Missi Roti|40|Breads|v|North Indian
+P50|Rumali Roti|35|Breads|v|North Indian
+P51|Bhatura|40|Breads|v|North Indian
+P52|Chole Bhature|140|Tiffin|v|North Indian
+P53|Poori Bhaji|80|Tiffin|v|North Indian
+P54|Chole Kulche|130|Tiffin|v|North Indian
+P55|Poha|60|Tiffin|v|North Indian
+P56|Dhokla|70|Tiffin|v|North Indian
+P57|Besan Chilla|80|Tiffin|v|North Indian
+P58|Moong Dal Chilla|90|Tiffin|v|North Indian
+P59|Pav Bhaji|130|Tiffin|v|North Indian
+P60|Plain Rice|80|Rice|v|North Indian
+P61|Ghee Rice|120|Rice|v|North Indian
+P62|Peas Pulao|140|Rice|v|North Indian
+P63|Kashmiri Pulao|180|Rice|v|North Indian
+P64|Paneer Biryani|230|Rice|v|North Indian
+P65|Dal Khichdi|160|Rice|v|North Indian
+P66|Curd Pulao|130|Rice|v|North Indian
+P67|Rajma Chawal|140|Rice|v|North Indian
+P68|Chole Chawal|140|Rice|v|North Indian
+P69|Egg Biryani|200|Rice|n|North Indian
+P70|Mutton Biryani|360|Rice|n|North Indian
+P71|Prawn Biryani|340|Rice|n|North Indian
+P72|Paneer Tikka|220|Starter|v|North Indian
+P73|Hara Bhara Kebab|180|Starter|v|North Indian
+P74|Veg Seekh Kebab|190|Starter|v|North Indian
+P75|Tandoori Mushroom|200|Starter|v|North Indian
+P76|Aloo Tikki (2 pcs)|70|Starter|v|North Indian
+P77|Samosa (2 pcs)|40|Starter|v|North Indian
+P78|Onion Pakora|70|Starter|v|North Indian
+P79|Paneer Pakora|130|Starter|v|North Indian
+P80|Chicken Tikka|280|Starter|n|North Indian
+P81|Tandoori Chicken (Half)|300|Starter|n|North Indian
+P82|Tandoori Chicken (Full)|560|Starter|n|North Indian
+P83|Chicken Seekh Kebab|280|Starter|n|North Indian
+P84|Mutton Seekh Kebab|360|Starter|n|North Indian
+P85|Fish Tikka|320|Starter|n|North Indian
+P86|Malai Chicken Tikka|300|Starter|n|North Indian
+P87|Amritsari Fish|320|Starter|n|North Indian
+P88|Pani Puri (6 pcs)|50|Chaat|v|North Indian
+P89|Bhel Puri|60|Chaat|v|North Indian
+P90|Sev Puri|70|Chaat|v|North Indian
+P91|Dahi Puri|80|Chaat|v|North Indian
+P92|Papdi Chaat|80|Chaat|v|North Indian
+P93|Dahi Vada (2 pcs)|80|Chaat|v|North Indian
+P94|Samosa Chaat|80|Chaat|v|North Indian
+P95|Boondi Raita|60|Sides|v|North Indian
+P96|Onion Raita|60|Sides|v|North Indian
+P97|Mixed Veg Raita|70|Sides|v|North Indian
+P98|Plain Curd|40|Sides|v|North Indian
+P99|Green Salad|60|Sides|v|North Indian
+P100|Roasted Papad (2 pcs)|30|Sides|v|North Indian
+P101|Masala Papad|50|Sides|v|North Indian
+P102|Rasgulla (2 pcs)|60|Dessert|v|North Indian
+P103|Rasmalai (2 pcs)|90|Dessert|v|North Indian
+P104|Jalebi|60|Dessert|v|North Indian
+P105|Rice Kheer|70|Dessert|v|North Indian
+P106|Moong Dal Halwa|100|Dessert|v|North Indian
+P107|Kulfi|70|Dessert|v|North Indian
+P108|Kaju Katli (2 pcs)|80|Dessert|v|North Indian
+P109|Besan Ladoo (2 pcs)|50|Dessert|v|North Indian
+P110|Shrikhand|80|Dessert|v|North Indian
+P111|Salted Lassi|60|Beverage|v|North Indian
+P112|Mango Lassi|90|Beverage|v|North Indian
+P113|Jaljeera|40|Beverage|v|North Indian
+P114|Aam Panna|60|Beverage|v|North Indian
+P115|Kulhad Chai|30|Beverage|v|North Indian
+P116|Thandai|90|Beverage|v|North Indian
+P117|Tomato Soup|90|Soup|v|Indo-Chinese
+P118|Sweet Corn Soup|100|Soup|v|Indo-Chinese
+P119|Hot and Sour Soup|100|Soup|v|Indo-Chinese
+P120|Manchow Soup|110|Soup|v|Indo-Chinese
+P121|Chicken Sweet Corn Soup|130|Soup|n|Indo-Chinese
+P122|Chicken Manchow Soup|140|Soup|n|Indo-Chinese
+P123|Mutton Bone Soup|160|Soup|n|Indo-Chinese
+P124|Chilli Paneer|220|Starter|v|Indo-Chinese
+P125|Paneer 65|210|Starter|v|Indo-Chinese
+P126|Veg Spring Roll|150|Starter|v|Indo-Chinese
+P127|Honey Chilli Potato|150|Starter|v|Indo-Chinese
+P128|Mushroom Manchurian|190|Starter|v|Indo-Chinese
+P129|Baby Corn 65|180|Starter|v|Indo-Chinese
+P130|Crispy Corn|160|Starter|v|Indo-Chinese
+P131|French Fries|100|Starter|v|Indo-Chinese
+P132|Chilli Chicken|260|Starter|n|Indo-Chinese
+P133|Chicken Manchurian|260|Starter|n|Indo-Chinese
+P134|Chicken Lollipop (6 pcs)|280|Starter|n|Indo-Chinese
+P135|Dragon Chicken|280|Starter|n|Indo-Chinese
+P136|Chilli Fish|300|Starter|n|Indo-Chinese
+P137|Pepper Prawn|340|Starter|n|Indo-Chinese
+P138|Veg Fried Rice|150|Chinese|v|Indo-Chinese
+P139|Schezwan Fried Rice|170|Chinese|v|Indo-Chinese
+P140|Paneer Fried Rice|180|Chinese|v|Indo-Chinese
+P141|Veg Hakka Noodles|150|Chinese|v|Indo-Chinese
+P142|Schezwan Noodles|170|Chinese|v|Indo-Chinese
+P143|Egg Fried Rice|170|Chinese|n|Indo-Chinese
+P144|Chicken Fried Rice|200|Chinese|n|Indo-Chinese
+P145|Egg Noodles|170|Chinese|n|Indo-Chinese
+P146|Chicken Hakka Noodles|200|Chinese|n|Indo-Chinese
+P147|Chicken Chettinad|300|Main course|n|South Indian
+P148|Pepper Chicken|280|Main course|n|South Indian
+P149|Mutton Chukka|400|Main course|n|South Indian
+P150|Fish Moilee|320|Main course|n|South Indian
+P151|Egg Masala|150|Main course|n|South Indian
+P152|Lemon Juice|40|Beverage|v|South Indian
+P153|Fresh Orange Juice|80|Beverage|v|South Indian
+P154|Watermelon Juice|60|Beverage|v|South Indian
+P155|Mango Milkshake|100|Beverage|v|South Indian
+P156|Banana Milkshake|80|Beverage|v|South Indian
+P157|Cold Coffee|90|Beverage|v|South Indian
+P158|Mineral Water|20|Beverage|v|South Indian
+P159|Soft Drink|40|Beverage|v|South Indian`;
+const catalogue=()=>[
+  ...SEED.map(x=>({code:x.code,name:x.name,price:x.price,cat:x.cat,veg:x.veg,cuisine:/Gulab|Ice Cream|Lassi|Soda|Chai/.test(x.name)||/Paneer|Dal|Naan|Jeera|Butter Chicken|Veg Biryani/.test(x.name)?'North Indian':x.name==='Gobi Manchurian'?'Indo-Chinese':'South Indian'})),
+  ...SOUTH.split('\n').map(r=>{const[code,name,price,cat]=r.split('|');return{code,name,price:+price,cat,veg:true,cuisine:'South Indian'}}),
+  ...MORE.split('\n').map(r=>{const[code,name,price,cat,v,cuisine]=r.split('|');return{code,name,price:+price,cat,veg:v==='v',cuisine}})];
+const dishKey=n=>String(n).toLowerCase().replace(/\(.*?\)/g,m=>/half|full/.test(m)?m:'').replace(/[^a-z0-9]/g,'');
 const ICONS=['🍛','🍚','🥞','🥟','🍞','🧀','🥣','🍲','🥦','🍗','🍖','🐟','🥚','🍢','🍜','🥗','🍟','🥪','🍕','🍔','🌶','🍵','☕','🥛','🍋','🥤','🍹','🍮','🍨','🍰','🍴'];
-const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
-const BYCAT={'Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
+const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/kulcha|bhatura|paratha|phulka/,'🍞'],[/salad|raita/,'🥗'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
+const BYCAT={Soup:'🥣',Chaat:'🥗',Sides:'🥗',Chinese:'🍜','Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
 const iconFor=x=>x.icon||(/masala chai/i.test(x.name)?'🍵':(WORDS.find(w=>w[0].test(x.name.toLowerCase()))||[])[1])||BYCAT[x.cat]||'🍴';
 const noPic=new Set();
 window.noPhoto=img=>{noPic.add(img.getAttribute('src'));img.remove()};
@@ -3161,7 +3332,7 @@ function kitchenDue(now){
     const ids=ks.map(k=>k.id).join(),dishes=ks.flatMap(k=>k.items.map(i=>i.qty+' × '+i.name)).join(', ');
     return[{o,key:o.id+':ready:'+ids,ready:ids,text:'food is ready to collect: '+dishes,mins:Math.floor((now-Math.min(...ks.map(k=>k.readyAt)))/6e4)}]});
   return ready_.concat(open().flatMap(o=>{const out=[],waiting=(o.kots||[]).filter(k=>!k.servedAt&&!k.readyAt&&k.items.some(i=>i.qty>0));
-    if(toSend(o)&&now-(o.unsentAt||o.at)>=REMIND)out.push({o,key:o.id+':send',text:'not yet sent to the kitchen',mins:Math.floor((now-(o.unsentAt||o.at))/6e4)});
+    if(toSend(o)&&now-(o.unsentAt||o.at)>=REMIND)out.push({o,key:o.id+':send',text:payFirst(o)?'not paid yet, so not sent to the kitchen':'not yet sent to the kitchen',mins:Math.floor((now-(o.unsentAt||o.at))/6e4)});
     if(waiting.length){const at=Math.min(...waiting.map(k=>k.at));if(now-at>LATE)out.push({o,key:o.id+':serve',text:'not yet served',mins:Math.floor((now-at)/6e4)})}
     const made=cooking(o).filter(k=>!k.noteOnly);
     if(o.lines.length&&made.length&&made.every(k=>k.servedAt)&&!toSend(o)){const at=Math.max(...made.map(k=>k.servedAt));
@@ -3330,10 +3501,9 @@ function holdOrder(){
   const o=order();
   if(!o.lines.length){toast('Add dishes first. No order has been created.');return}
   if(needBill(o)){askTable(holdOrder);return}
-  if(selfPickup(o))setTimeout(()=>{const x=data.orders[o.id];if(x)ensureToken(x,true)},50);
   const done=progress('Creating order…');
   keep(o);
-  const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
+  const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(payFirst(o)?'. Settle it to send it to the kitchen.':unsent(o).length?'. Not yet sent to the kitchen.':'');
   heldTable=isDine(o)?o.table:o.type==='Takeaway'&&!o.table?'TA':'';const id=o.id;fresh();render();done();
   const into=!data.orders[id]&&data.orders[joinedTo[id]];
   toast(into?'Takeaway added to the Table '+into.table+' bill. Payment pending: '+money(totals(into).total):msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
@@ -3514,6 +3684,7 @@ function cooking(o){
   return list.map(k=>({...k,items:k.items.filter(i=>i.qty>0)})).filter(k=>k.items.length||k.noteOnly);
 }
 function sendKitchen(o,show){
+  if(payFirst(o)){if(show)toast('Settle the bill first. A takeaway goes to the kitchen after payment.');return}
   const items=unsent(o),noted=noteChanged(o);if(!items.length&&!noted){if(show)say('The kitchen already has everything on this order.');return}
   // dishes that came in as a takeaway go on their own ticket, marked PACK
   const parcel={...(o.parcel||{})},pack=[],rest=[];
@@ -3522,7 +3693,6 @@ function sendKitchen(o,show){
   const made=[...(rest.length?[ticket(rest)]:[]),...(pack.length?[ticket(pack,{pack:true})]:[])];
   if(!made.length)made.push(ticket([]));
   o.noteSent=o.note||'';o.wasSent=true;
-  if(show)setTimeout(()=>{const x=data.orders[o.id]||o;ensureToken(x,true)});
   delete o.parcel;
   o.kots=[...(o.kots||[]),...made];o.sent={};o.lines.filter(l=>!l.nokot).forEach(l=>o.sent[l.name]=(o.sent[l.name]||0)+l.qty);
   keep(o);say('Sent to the kitchen.');
@@ -3541,6 +3711,8 @@ function stamp(t){
 }
 /* self pickup: takeaway with no table. The customer is called by a token number that starts at 1 each day. */
 const selfPickup=o=>o.type==='Takeaway'&&!o.table;
+/* self pickup pays first; only then does the kitchen get it. Dine-in pays after eating. */
+const payFirst=o=>selfPickup(o)&&!o.paidAt&&!o.due;
 const gettingToken={};
 function ensureToken(o,tell){
   if(!selfPickup(o)||o.token||!o.id||!o.lines.length)return Promise.resolve();
@@ -3692,8 +3864,8 @@ async function complete(received){
   catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
   finally{paying=false;done()}
   if(selfPickup(o)){keep(o);paying=true;await ensureToken(o);paying=false;o.token=o.token||data.orders[o.id]?.token}
-  sendKitchen(o,false);
   o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();delete o.due;o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
+  sendKitchen(o,false);
   keep(o);
   saveCustomer(o,1);
   say('Bill '+o.no+' settled.');document.activeElement.blur();showBill(o);fresh();render();
@@ -3895,7 +4067,7 @@ function render(){
   if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
   document.querySelectorAll('[data-tab]').forEach(b=>{b.hidden=hiddenTab(b.dataset.tab);b.classList.toggle('on',b.dataset.tab===tab)});
-  const waiting=all().filter(o=>!o.void&&!o.cancelled).flatMap(cooking).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length+voided().filter(toStop).length;
+  const waiting=all().filter(o=>!o.void&&!o.cancelled).flatMap(cooking).filter(k=>!k.servedAt&&Date.now()-k.at<864e5).length+voided().filter(toStop).length;
   drawAlerts();drawAvail();
   $('[data-tab=kitchen]').textContent='Kitchen'+(waiting?' ('+waiting+')':'');
   if(!isChef())drawRequests();else $('#requests').innerHTML='';
@@ -3947,7 +4119,7 @@ function drawTotals(){
   const o=order(),t=totals(o);
   $('#tot').innerHTML=[...(packPaise(o)?[['Items total',t.sub-packPaise(o)],['Packing charge',packPaise(o)]]:[]),['Subtotal',t.sub],['Discount',-t.disc],[`CGST ${t.rate/2}%`,t.half],[`SGST ${t.rate/2}%`,t.half]].map(([a,b])=>`<div class="tot"><span>${a}</span><span>${money(b)}</span></div>`).join('');
   $('#grand').textContent=money(t.total);
-  $('#later').hidden=isWaiter()||!t.total||!!o.due;
+  $('#later').hidden=isWaiter()||!t.total||!!o.due||selfPickup(o)&&!noTable(o);
   document.querySelectorAll('[data-pay]').forEach(b=>b.disabled=!t.total);
   const g=$('#given').value;$('#bal').value=g===''?'':((paise(g)-t.total)/100).toFixed(2);
 
@@ -3968,9 +4140,11 @@ function servedMarks(o){
 }
 function kitchenStatus(o,changes){
   const sent=o.kots||[],b=$('[data-a=kot]'),s=$('#kstat'),time=at=>new Date(at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  b.textContent=sent.length?'Send changes to kitchen':'Send to kitchen';b.hidden=!!sent.length&&!changes;
+  const wait=payFirst(o)&&!noTable(o)&&!!o.lines.length;
+  b.textContent=sent.length?'Send changes to kitchen':'Send to kitchen';b.hidden=wait||!!sent.length&&!changes;
   let text='',cls='wait';
-  if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
+  if(wait)text='Settle the bill first. It goes to the kitchen after payment.';
+  else if(changes)text=sent.length?'New changes not sent to the kitchen yet':'Not sent to the kitchen yet';
   else if(sent.length){
     cls='sent';
     text=sent.every(k=>k.servedAt)?'✓ Served at '+tm(servedAt(o)):sent.every(k=>k.done)?'✓ Ready to collect':'✓ Sent to kitchen at '+time(sent[sent.length-1].at)+' · being prepared';
@@ -4026,13 +4200,13 @@ const LONG=20*6e4;
 const kpri=()=>KPRI[cfg.kpri]?cfg.kpri:'dine';
 const late=k=>!k.done&&Date.now()-k.at>LONG;
 const first=o=>kpri()==='dine'?isDine(o):kpri()==='take'&&!isDine(o);
-const rank=({o,k})=>late(k)?0:first(o)?1:2;
+const rank=({o,k})=>k.done&&!k.noteOnly?3:late(k)?0:first(o)?1:2; // cooked ones wait at the end
 const kbar=()=>`<div class="panel row gap kbar">${isOwner()?`<label>Cook first <select id="kpri">${Object.entries(KPRI).map(([v,t])=>`<option value="${v}" ${v===kpri()?'selected':''}>${t}</option>`).join('')}</select></label>`:`<b>Cook first: ${KPRI[kpri()]}</b>`}<span class="mut">Anything waiting over 20 minutes goes to the top.</span></div>`;
 document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())return;cfg.kpri=e.target.value;e.target.blur();saveCfg();render();toast('Kitchen order saved.')});
 function drawKitchen(){
-  const list=all().flatMap(o=>cooking(o).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.cancelled&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
+  const list=all().flatMap(o=>cooking(o).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.cancelled&&!x.k.servedAt&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
-  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div>${o.token&&selfPickup(o)?`<div class="tokenline">Token <b>${o.token}</b></div>`:''}<b>${esc(where(o).replace(/ · Token \d+$/,''))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':'Served'}</button>`}${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
+  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)&&!k.done?'<span class="prio">PRIORITY</span>':''}</div>${o.token&&selfPickup(o)?`<div class="tokenline">Token <b>${o.token}</b></div>`:''}<b>${esc(where(o).replace(/ · Token \d+$/,''))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':(isDine(o)&&!k.pack?'Served':'Handed over')+' · clear'}</button>${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -4057,10 +4231,48 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]'
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
   const recipe=[0,1,2,3].map(i=>{const r=e.recipe?.[i]||{};return`<div class="row gap"><select id="rs${i}" style="max-width:220px" aria-label="Stock item ${i+1}"><option value="">No stock item</option>${stock.map(s=>`<option value="${s.id}" ${r.id===s.id?'selected':''}>${esc(s.name)} (${esc(s.unit)})</option>`).join('')}</select><input id="rq${i}" type="number" min="0" step="any" placeholder="Used per portion" value="${r.qty||''}" style="width:160px"></div>`}).join('');
-  $('#page').innerHTML=(own?`<div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mph" type="url" placeholder="Photo link https://… (optional)" value="${esc(e.photo||'')}" style="flex-basis:220px"><input id="mta" maxlength="60" placeholder="Tamil name (optional)" value="${esc(e.nameTa||'')}" style="flex-basis:160px"><input id="mhi" maxlength="60" placeholder="Hindi name (optional)" value="${esc(e.nameHi||'')}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary><p class="mut">Map ingredients on the Stock screen.</p></details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button><button data-a="southadd">Add South Indian dishes</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
+  $('#page').innerHTML=(own?`<div class="panel"><div class="row gap" style="flex-wrap:wrap"><button id="pickopen" class="pri" ${ready?'':'disabled'}>Choose dishes from list</button><span class="mut">North Indian, South Indian, Indo-Chinese, drinks and desserts</span></div></div><div class="panel"><b>${editing?'Edit dish':'Add a dish'}</b><div class="row gap"><input id="mn" class="grow" placeholder="Name" value="${esc(e.name)}" style="flex-basis:160px"><input id="mph" type="url" placeholder="Photo link https://… (optional)" value="${esc(e.photo||'')}" style="flex-basis:220px"><input id="mta" maxlength="60" placeholder="Tamil name (optional)" value="${esc(e.nameTa||'')}" style="flex-basis:160px"><input id="mhi" maxlength="60" placeholder="Hindi name (optional)" value="${esc(e.nameHi||'')}" style="flex-basis:160px"><input id="mc" placeholder="Code" value="${esc(e.code)}" style="width:80px" ${editing?'disabled':''}><input id="mg" list="cl" placeholder="Category" value="${esc(e.cat)}" style="width:150px"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mp" type="number" min="0" placeholder="Price" value="${e.price}" style="width:90px"><select id="mv" style="width:110px"><option value="1">Veg</option><option value="" ${e.veg?'':'selected'}>Non-veg</option></select><select id="mi" aria-label="Picture" style="width:120px"><option value="">Auto picture</option>${ICONS.map(i=>`<option ${e.icon===i?'selected':''}>${i}</option>`).join('')}</select></div><details class="gap" open><summary>Link to stock</summary><p class="mut">Map ingredients on the Stock screen.</p></details><div class="row gap"><button id="msave" class="pri" ${ready?'':'disabled'}>Save</button>${editing?'<button id="mcancel">Cancel</button>':''}</div><div id="merr" class="mut"></div></div>`:'<p class="mut">Only the owner can change the menu.</p>')+
   (own?comboPanel(m)+mealPanel(m):'')+
   cats.map(c=>`<h2 class="mcat">${esc(c)}</h2><div class="mgrid">${m.filter(x=>x.cat===c).map(x=>`<div class="dish">${pic(x)}<div><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span> <b>${esc(x.name)}</b></div><small class="mut">${esc(x.code)}</small>${stockTag(x)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':''}<small class="mut">${esc(slotsOf(x).map(s=>s.name).join(', ')||'All day')}</small><span class="price">₹${x.price}</span>${own?`<div class="row">${x.combo?`<button data-a="comboedit" data-code="${esc(x.code)}">Edit</button>`:`<button data-edit="${esc(x.code)}">Edit</button>`}<button data-rm="${esc(x.code)}">Delete</button></div>`:''}</div>`).join('')}</div>`).join('');
 }
+/* ---------- choose dishes from the list ---------- */
+let pickList={},pickFilter={q:'',cuisine:'',veg:''};
+function pickRows(){
+  const have=new Set(cfg.menu.map(m=>dishKey(m.name))),q=pickFilter.q.trim().toLowerCase();
+  return catalogue().map(x=>({...x,on:have.has(dishKey(x.name))})).filter(x=>(!pickFilter.cuisine||x.cuisine===pickFilter.cuisine)&&(!pickFilter.veg||x.veg===(pickFilter.veg==='v'))&&(!q||(x.name+' '+x.cat).toLowerCase().includes(q)));
+}
+const CATS=['Tiffin','Starter','Soup','Chaat','Main course','Breads','Rice','Chinese','Sides','Dessert','Beverage'];
+function paintPick(){
+  const rows=pickRows();
+  $('#picklist').innerHTML=CATS.map(c=>{const l=rows.filter(x=>x.cat===c);if(!l.length)return'';const free=l.filter(x=>!x.on);
+    return`<div class="pickhead"><b>${c}</b>${free.length?`<label><input type="checkbox" data-pickcat="${c}" ${free.every(x=>x.code in pickList)?'checked':''}> Select all</label>`:''}</div>`+l.map(x=>`<div class="pickrow${x.on?' on':''}"><label><input type="checkbox" data-pick="${x.code}" ${x.on||x.code in pickList?'checked':''} ${x.on?'disabled':''}><span class="fss ${x.veg?'':'n'}" title="${x.veg?'Veg':'Non-veg'}"></span><span>${esc(x.name)}</span></label>${x.on?'<small class="mut">On menu</small>':`<span class="pickprice">₹<input type="number" min="1" inputmode="decimal" data-pickprice="${x.code}" value="${pickList[x.code]??x.price}" aria-label="Price of ${esc(x.name)}"></span>`}</div>`).join('')}).join('')||'<p class="mut">No dish matches. Use Add a dish to type your own.</p>';
+  paintPickCount();
+}
+function paintPickCount(){const n=Object.keys(pickList).length;$('#pickadd').disabled=!n;$('#pickadd').textContent=n?'Add '+n+(n>1?' dishes':' dish')+' to menu':'Add to menu'}
+function openPick(){
+  let d=$('#pickdlg');if(!d){d=document.createElement('dialog');d.id='pickdlg';document.body.appendChild(d)}
+  pickList={};pickFilter={q:'',cuisine:'',veg:''};
+  d.innerHTML=`<div class="pickbar"><b>Choose dishes for your menu</b><div class="row gap"><input id="pickq" placeholder="Search dishes" aria-label="Search dishes"><select id="pickcu" aria-label="Cuisine"><option value="">All cuisines</option><option>North Indian</option><option>South Indian</option><option>Indo-Chinese</option></select><select id="pickveg" aria-label="Veg or non-veg"><option value="">Veg and non-veg</option><option value="v">Veg only</option><option value="n">Non-veg only</option></select></div><small class="mut">Tick the dishes you sell. Change any price before adding.</small></div><div id="picklist"></div><div class="pickfoot"><button id="pickclose">Close</button><button id="pickadd" class="pri"></button></div>`;
+  paintPick();d.showModal();
+}
+function addPicked(){
+  if(!ready||!isOwner())return;
+  const have=new Set(cfg.menu.map(m=>dishKey(m.name))),codes=new Set(cfg.menu.map(m=>m.code)),add=[];
+  const chosen=catalogue().filter(x=>x.code in pickList&&!have.has(dishKey(x.name)));
+  if(chosen.some(x=>!(+pickList[x.code]>0))){const x=chosen.find(x=>!(+pickList[x.code]>0));pickFilter={q:x.name,cuisine:'',veg:''};$('#pickq').value=x.name;$('#pickcu').value=$('#pickveg').value='';paintPick();toast('Enter a price for '+x.name+'.');return}
+  chosen.forEach(x=>{let code=x.code,n=1;while(codes.has(code))code=x.code+'-'+n++;codes.add(code);add.push({code,name:x.name,price:+pickList[x.code],cat:x.cat,veg:x.veg,recipe:[],slots:[]})});
+  $('#pickdlg').close();
+  if(add.length){cfg.menu=[...cfg.menu,...add];saveCfg();render();toast(add.length+(add.length>1?' dishes':' dish')+' added to the menu.')}
+}
+document.addEventListener('input',e=>{const x=e.target;
+  if(x.id==='pickq'){pickFilter.q=x.value;paintPick()}
+  else if(x.dataset.pickprice){const c=x.dataset.pickprice;pickList[c]=x.value;const box=$(`[data-pick="${c}"]`);box.checked=true;paintPickCount()}});
+document.addEventListener('change',e=>{const x=e.target;
+  if(x.id==='pickcu'){pickFilter.cuisine=x.value;paintPick()}
+  else if(x.id==='pickveg'){pickFilter.veg=x.value;paintPick()}
+  else if(x.dataset.pick){const c=x.dataset.pick;if(x.checked)pickList[c]=$(`[data-pickprice="${c}"]`).value;else delete pickList[c];paintPickCount()}
+  else if(x.dataset.pickcat){pickRows().filter(r=>r.cat===x.dataset.pickcat&&!r.on).forEach(r=>{if(x.checked)pickList[r.code]=pickList[r.code]??r.price;else delete pickList[r.code]});paintPick()}});
+document.addEventListener('click',e=>{const id=e.target.id;if(id==='pickopen'&&isOwner())openPick();else if(id==='pickclose')$('#pickdlg').close();else if(id==='pickadd')addPicked()});
 /* ---------- combo offers ---------- */
 let comboForm={code:'',title:'',price:'',qty:{}},comboOpen=false;
 const listPrice=parts=>parts.reduce((a,p)=>a+(cfg.menu.find(x=>x.code===p.code)?.price||0)*p.qty,0);
@@ -4309,11 +4521,11 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.47';
+const APP_VERSION='7.50';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
-const xable=e=>e?.matches?.(XBOX)&&!e.readOnly&&!e.disabled&&e.dataset.qty===undefined&&e.dataset.rate===undefined;
+const xable=e=>e?.matches?.(XBOX)&&!e.readOnly&&!e.disabled&&e.dataset.qty===undefined&&e.dataset.rate===undefined&&e.dataset.pickprice===undefined;
 const xmark=e=>e.classList.toggle('hasx',!!(xable(e)&&e.value!==''));
 const xsweep=()=>document.querySelectorAll(XBOX).forEach(xmark);
 setInterval(xsweep,250); // boxes are also filled by the app, which raises no event
@@ -4396,6 +4608,7 @@ const actions={
   paylater:function later(){
     const o=order();if(isWaiter()||!ready||!o.lines.length||stillOld())return;
     if(noTable(o)){askTable(later);return}
+    if(selfPickup(o)){toast('A takeaway has to be paid before it goes to the kitchen.');return}
     dialog(`<b>Pay later</b><p class="mut">${esc(where(o))} · ${money(totals(o).total)}. It moves to Unpaid bills under Day close.</p><label>Customer name<input id="duename" maxlength="40" value="${esc(o.customer||'')}"></label><label>Phone number<input id="duephone" inputmode="numeric" maxlength="10" value="${esc(o.phone||'')}"></label><p id="dueerr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="dopaylater" data-id="${esc(o.id||'')}">Save as pay later</button><button data-a="closedlg">Back</button></div>`)},
   dopaylater:(b,d)=>{const o=order(),name=$('#duename').value.trim(),phone=$('#duephone').value.trim();
     if((o.id||'')!==d.id){$('#dlg').close();return}
@@ -4485,9 +4698,6 @@ const actions={
     try{findList=await db.find(date);findFor=date}catch(e){b.disabled=false;b.textContent='Find';say('Could not search. Check that the new Code.gs is deployed.');return}
     b.blur();render()},
   oldbill:(b,d)=>{const x=findList[+d.i];showText(oldBillText(x),'',emailButton(x.phone,'','bill '+x.no))},
-  southadd:()=>{if(!ready||!isOwner())return;const have=new Set(cfg.menu.flatMap(m=>[m.code,m.name.toLowerCase()]));
-    const add=SOUTH.split('\n').map(r=>r.split('|')).filter(([c,n])=>!have.has(c)&&!have.has(n.toLowerCase())).map(([code,name,price,cat])=>({code,name,price:+price,cat,veg:true,recipe:[],slots:[]}));
-    if(add.length){cfg.menu=[...cfg.menu,...add];saveCfg()}say(add.length?add.length+' dishes added. Please check their prices.':'These dishes are already on your menu.');render()},
   ready:(b,d)=>{const o=data.orders[d.id];if(!o||stillOld())return;o.kots=o.kots.map(k=>k.id===d.k?{...k,done:true,readyAt:Date.now(),readyBy:serverRole()?db.who():'Counter'}:k);put('orders',o);render();toast('Marked ready. The waiter is told.')},
   printkot:(b,d)=>{const o=data.orders[d.id];showText(kotText(o,o.kots.find(k=>k.id===d.k)))},
   accept:(b,d)=>{b.disabled=true;accept(d.id)},

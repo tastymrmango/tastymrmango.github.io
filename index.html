@@ -147,6 +147,10 @@ nav .tabs button{font-size:16px}
 .tot{font-size:16px;color:var(--fg)}
 .stk,#tables small{font-size:13px}
 .seg span{font-weight:600}
+.seg{grid-template-columns:1fr 1fr 1.5fr}
+.seg #pendbtn{border:0;border-radius:0;box-shadow:none;margin:0;min-width:0;padding:8px 4px;background:transparent;color:inherit;font:inherit;font-weight:600;white-space:nowrap}
+.seg.pend #pendbtn{background:var(--acc);color:var(--on);font-weight:700}
+.seg.pend input:checked+span{background:transparent;color:inherit;font-weight:600}
 .acts button,.themes button{font-size:15px}
 .dish .row button{font-size:14px}
 .cl .ln .nm,.cl .ln b{font-size:16px;font-weight:600}
@@ -3230,7 +3234,7 @@ function drawPending(o){
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
   const count=pendingEntries(list).length;if(!count)pendOpen=false;
   pb.disabled=!count;pb.textContent='Payment pending'+(count?' ('+count+')':'');pb.setAttribute('aria-expanded',pendOpen);
-  pb.style.cssText='flex:1;min-width:0;font-weight:700;line-height:1.2;'+(count?'background:#fff4cc;border:2px solid #e8a100;color:#1f2328':'');
+  seg.classList.toggle('pend',pendOpen);
   if(!pendOpen)box.style.display='none';
   box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${pendingEntries(list).length} order${pendingEntries(list).length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+pendingEntries(list).map(e=>e.takes?`<button data-a="tablegroup" data-t="${esc(e.x.table)}" data-id="${esc(e.x.id)}" ${[e.x,...e.takes].some(y=>y.id===o.id)?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${[e.x,...e.takes].some(y=>y.id===o.id)?';border:2.5px solid var(--acc)':''}">${esc(title(e.x))}${ownTake(e.x)?'':' (including takeaway)'} · ${tm(e.x.at)} · <b>${money([e.x,...e.takes].reduce((a,y)=>a+totals(y).total,0))}</b>${[e.x,...e.takes].some(y=>y.id===o.id)?' · open now':''}</button>`:(x=>`<button data-open="${esc(x.id)}" ${x.id===o.id?'aria-current="true" ':''}style="width:100%;text-align:left;color:#1f2328;background:#fff${x.id===o.id?';border:2.5px solid var(--acc)':''}">${esc(isDine(x)&&!x.table?'Dine-in, no table':title(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}${x.id===o.id?' · open now':''}</button>`)(e.x)).join(''):'';
 }
@@ -4013,7 +4017,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.31';
+const APP_VERSION='7.32';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */

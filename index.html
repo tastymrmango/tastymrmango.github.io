@@ -3600,7 +3600,7 @@ function render(){
   if(serverRole()==='cleaner'){$('#alerts').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=true);$('#requests').innerHTML='';$('#pos').hidden=true;$('#page').hidden=false;$('#page').innerHTML='<div class="panel">You are signed in as a cleaner. There are no billing screens for this role.</div>';return}
   if(hiddenTab(tab))tab=isChef()?'kitchen':'pos';
   document.querySelectorAll('[data-tab]').forEach(b=>{b.hidden=hiddenTab(b.dataset.tab);b.classList.toggle('on',b.dataset.tab===tab)});
-  const waiting=open().concat(paid().filter(o=>!isDine(o))).flatMap(o=>o.kots||[]).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length+voided().filter(toStop).length;
+  const waiting=open().flatMap(o=>o.kots||[]).filter(k=>(isChef()?!k.done:!k.servedAt)&&Date.now()-k.at<864e5).length+voided().filter(toStop).length;
   drawAlerts();drawAvail();
   $('[data-tab=kitchen]').textContent='Kitchen'+(waiting?' ('+waiting+')':'');
   if(!isChef())drawRequests();else $('#requests').innerHTML='';
@@ -3713,7 +3713,7 @@ const rank=({o,k})=>late(k)?0:first(o)?1:2;
 const kbar=()=>`<div class="panel row gap kbar">${isOwner()?`<label>Cook first <select id="kpri">${Object.entries(KPRI).map(([v,t])=>`<option value="${v}" ${v===kpri()?'selected':''}>${t}</option>`).join('')}</select></label>`:`<b>Cook first: ${KPRI[kpri()]}</b>`}<span class="mut">Anything waiting over 20 minutes goes to the top.</span></div>`;
 document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())return;cfg.kpri=e.target.value;e.target.blur();saveCfg();render();toast('Kitchen order saved.')});
 function drawKitchen(){
-  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.o.void&&!(x.o.paidAt&&isDine(x.o)&&!x.k.pack)&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
+  const list=all().flatMap(o=>(o.kots||[]).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.paidAt&&(isChef()?!x.k.done:!x.k.servedAt)&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
   $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)?'<span class="prio">PRIORITY</span>':''}</div><b>${esc(where(o))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div><ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||!isChef()?'':`<button class="pri" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready</button>`}${isChef()?'':`<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">Served</button>`}${k.done?'<b class="kdone">Ready to serve</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
@@ -3989,7 +3989,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.26';
+const APP_VERSION='7.27';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */

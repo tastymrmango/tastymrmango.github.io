@@ -3182,13 +3182,14 @@ function drawPending(o){
   box.style.cssText=list.length?'border:2px solid #e8a100;background:#fff4cc;color:#1f2328;border-radius:10px;padding:10px;margin-bottom:8px;max-height:220px;overflow:auto':'';
   box.innerHTML=list.length?`<b style="width:100%">⚠ Payment pending: ${list.length} order${list.length>1?'s':''}, ${money(list.reduce((a,x)=>a+totals(x).total,0))}</b>`+list.map(x=>`<button data-open="${esc(x.id)}" style="width:100%;text-align:left;color:#1f2328;background:#fff">${esc(isDine(x)&&!x.table?'Dine-in, no table':where(x))}${x.customer?' · '+esc(x.customer):''} · ${tm(x.at)} · <b>${money(totals(x).total)}</b>${same(x)?' · same customer':''}</button>`).join(''):'';
 }
+let heldTable=''; // table of the order just saved: tapping it again starts another bill
 function holdOrder(){
   const o=order();
   if(!o.lines.length){toast('Add dishes first. No order has been created.');return}
   const done=progress('Creating order…');
   keep(o);
   const msg='Order '+orderRef(o)+' created. Payment pending: '+money(totals(o).total)+(unsent(o).length?'. Not yet sent to the kitchen.':'');
-  fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
+  heldTable=isDine(o)?o.table:'';fresh();render();done();toast(msg);window.scrollTo(0,0);$('#ticket').scrollTop=0;
 }
 const tableBills=t=>open().filter(x=>x.table===t&&(x.type||'Dine-in')==='Dine-in');
 const tableOrder=t=>tableBills(t)[0];
@@ -3900,7 +3901,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.15';
+const APP_VERSION='7.16';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
@@ -4119,11 +4120,11 @@ document.addEventListener('click',e=>{
   else if(d.d){b.blur();setQty(o,+d.i,o.lines[+d.i].qty+ +d.d)}
   else if(d.del){b.blur();setQty(o,+d.del,0)}
 
-  else if(d.table){const h=tableOrder(d.table);
+  else if(d.table){const h=tableOrder(d.table),again=d.table===heldTable&&!o.id&&!o.lines.length;heldTable='';
     if(h&&stillOld())return;
-    if(h&&!(o.table===d.table&&isDine(o))){fresh();cur=h.id}else if(!h){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
+    if(h&&!again&&!(o.table===d.table&&isDine(o))){fresh();cur=h.id}else if(!h||again){if(o.lines.length&&o.table&&o.table!==d.table)fresh();order().table=d.table;keep(order())}b.blur();render()}
   else if(d.pay){$('#method').value=d.pay;syncPay()}
-  else if(d.open){if(stillOld())return;fresh();cur=d.open;tab='pos';render()}
+  else if(d.open){if(stillOld())return;heldTable='';fresh();cur=d.open;tab='pos';render()}
   else if(b.id==='jump')$('#ticket').scrollIntoView({behavior:'smooth'});
   else if(b.id==='hold')holdOrder();
   else if(d.view)showBill(orderById(d.view));

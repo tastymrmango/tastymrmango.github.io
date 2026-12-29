@@ -136,6 +136,11 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 select option{font-size:16px;color:var(--fg);background:var(--card)}
 select option:checked{background:var(--soft);color:var(--fg);font-weight:700}
 button{font-weight:600}button.pri{font-weight:700}button:disabled{opacity:.6}
+.cl .sub{flex-wrap:wrap;gap:8px;align-items:center}
+.cl .sub button[data-a=take],.cl .sub button[data-del]{white-space:nowrap;width:auto;min-height:36px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer}
+.cl .sub button[data-del]{margin-left:auto;border-color:#c62828;color:#c62828}
+.cl .sub small{flex-basis:100%;order:3}
+.cl .sub small:empty{display:none}
 .miss{border:2px solid #d1242f!important;background-color:#fde8e8!important;color:#1f2328!important;border-radius:8px}
 nav .tabs button{font-size:16px}
 #status{font-size:15px}
@@ -3652,7 +3657,7 @@ function drawPos(){
   const mine=dine&&o.table?tableBills(o.table):[];
   $('#tables').innerHTML=tableNames().map(n=>{const l=tableBills(n);return`<button data-table="${n}" class="${o.table===n&&dine?'on':l.length?'busy':''}">${n}<small>${l.length?(l.length>1?l.length+' bills · ':'')+money(l.reduce((a,x)=>a+totals(x).total,0)):'free'}</small></button>`}).join('')+
     (mine.length?`<div id="tbills"><b>${esc(o.table)}</b>${mine.map((x,i)=>`<button data-open="${esc(x.id)}" class="${x.id===o.id?'on':''}">Bill ${billNums(o.table).get(x.id)||i+1} · ${money(totals(x).total)}</button>`).join('')}<button data-a="newbill" data-t="${esc(o.table)}" class="${o.id?'':'on'}">+ New bill</button></div>`:'');
-  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
+  if(!$('#cart').contains(document.activeElement))$('#cart').innerHTML=o.lines.map((l,i)=>`<div class="cl"><div class="ln"><span class="nm">${l.nokot||String(l.code).startsWith('MISC-')?'':`<span class="dot ${l.veg?'':'n'}"></span>`} ${esc(l.name)}${l.take?' <small style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;white-space:nowrap">Takeaway</small>':''}</span><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="0" data-qty="${i}" value="${l.qty}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button><span class="mut">₹</span><input class="rt" type="number" min="0" data-rate="${i}" value="${l.price}" aria-label="Rate" ${isOwner()?'':'readonly'}><b>${money(amount(l))}</b></div><div class="sub"><label><input type="checkbox" data-free="${i}" ${l.comp?'checked':''}> Free</label>${isDine(o)&&!l.nokot?`<button type="button" data-a="take" data-i="${i}">${l.take?(l.qty>1?'Dine in 1':'Make dine-in'):(l.qty>1?'Take away 1':'Take away')}</button>`:''}${l.pk&&!l.comp?`<small class="mut">Includes packing ₹${l.pk} each</small>`:''}<small class="mut">${l.comp&&l.why?esc(l.why):''}</small><button class="x" data-del="${i}">Remove</button></div></div>`).join('')||'<p class="mut">No dishes yet. Pick from the menu.</p>';
   drawTotals();
 }
 function drawTotals(){
@@ -4001,7 +4006,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.29';
+const APP_VERSION='7.30';
 $('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */

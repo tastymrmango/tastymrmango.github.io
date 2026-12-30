@@ -210,6 +210,7 @@ input.hasx,textarea.hasx{padding-right:34px!important;background-image:url("data
 .pickhead label{display:flex!important;gap:6px;align-items:center;font-size:14px}.pickrow{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:52px}.pickrow label{display:flex!important;flex:1;gap:10px;align-items:center;margin:0;min-height:48px;cursor:pointer}.pickrow.on label{opacity:.55;cursor:default}
 #pickdlg input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}.pickprice{white-space:nowrap}#pickdlg .pickprice input{width:84px;margin:0 0 0 4px}.pickfoot{display:flex;gap:10px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
 .kbtns [data-a=served]{flex:1 0 100%;grid-column:1/-1}
+.allbox{display:inline-flex!important;gap:6px;align-items:center;margin:0;cursor:pointer}.mt tr.grp td{background:var(--line)}#meals input[type=checkbox]{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -3005,15 +3006,26 @@ P155|Mango Milkshake|100|Beverage|v|South Indian
 P156|Banana Milkshake|80|Beverage|v|South Indian
 P157|Cold Coffee|90|Beverage|v|South Indian
 P158|Mineral Water|20|Beverage|v|South Indian
-P159|Soft Drink|40|Beverage|v|South Indian`;
+P159|Soft Drink|40|Beverage|v|South Indian
+P160|Vanilla Ice Cream|60|Ice cream|v|South Indian
+P161|Strawberry Ice Cream|70|Ice cream|v|South Indian
+P162|Chocolate Ice Cream|80|Ice cream|v|South Indian
+P163|Butterscotch Ice Cream|80|Ice cream|v|South Indian
+P164|Mango Ice Cream|80|Ice cream|v|South Indian
+P166|Apple Juice|90|Juice|v|South Indian
+P167|Pineapple Juice|80|Juice|v|South Indian
+P168|Mosambi Juice|70|Juice|v|South Indian
+P169|Pomegranate Juice|100|Juice|v|South Indian
+P170|Grape Juice|80|Juice|v|South Indian`;
 const catalogue=()=>[
   ...SEED.map(x=>({code:x.code,name:x.name,price:x.price,cat:x.cat,veg:x.veg,cuisine:/Gulab|Ice Cream|Lassi|Soda|Chai/.test(x.name)||/Paneer|Dal|Naan|Jeera|Butter Chicken|Veg Biryani/.test(x.name)?'North Indian':x.name==='Gobi Manchurian'?'Indo-Chinese':'South Indian'})),
   ...SOUTH.split('\n').map(r=>{const[code,name,price,cat]=r.split('|');return{code,name,price:+price,cat,veg:true,cuisine:'South Indian'}}),
   ...MORE.split('\n').map(r=>{const[code,name,price,cat,v,cuisine]=r.split('|');return{code,name,price:+price,cat,veg:v==='v',cuisine}})];
+const listed=()=>catalogue().map(x=>({...x,cat:groupCat(x)}));
 const dishKey=n=>String(n).toLowerCase().replace(/\(.*?\)/g,m=>/half|full/.test(m)?m:'').replace(/[^a-z0-9]/g,'');
 const ICONS=['🍛','🍚','🥞','🥟','🍞','🧀','🥣','🍲','🥦','🍗','🍖','🐟','🥚','🍢','🍜','🥗','🍟','🥪','🍕','🍔','🌶','🍵','☕','🥛','🍋','🥤','🍹','🍮','🍨','🍰','🍴'];
 const WORDS=[[/ice ?cream|kulfi/,'🍨'],[/biryani|pulao/,'🍛'],[/rice/,'🍚'],[/dosa|uttapam/,'🥞'],[/idli|momo/,'🥟'],[/naan|roti|paratha|chapati|poori/,'🍞'],[/dal|sambar|soup/,'🥣'],[/kulcha|bhatura|paratha|phulka/,'🍞'],[/salad|raita/,'🥗'],[/fish|prawn/,'🐟'],[/egg|omelet/,'🥚'],[/mutton|lamb/,'🍖'],[/curry|masala gravy/,'🍲'],[/65|kebab|tikka/,'🍢'],[/chicken/,'🍗'],[/paneer/,'🧀'],[/gobi|manchurian|veg/,'🥦'],[/noodle/,'🍜'],[/chai|tea/,'🍵'],[/coffee/,'☕'],[/lime|lemon/,'🍋'],[/lassi|milk/,'🥛'],[/juice|soda|shake/,'🥤'],[/jamun|halwa|payasam|kheer/,'🍮']];
-const BYCAT={Soup:'🥣',Chaat:'🥗',Sides:'🥗',Chinese:'🍜','Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
+const BYCAT={Juice:'🥤','Ice cream':'🍨',Soup:'🥣',Chaat:'🥗',Sides:'🥗',Chinese:'🍜','Main course':'🍲',Rice:'🍚',Tiffin:'🥞',Breads:'🍞',Starter:'🍢',Beverage:'🥤',Dessert:'🍮'};
 const iconFor=x=>x.icon||(/masala chai/i.test(x.name)?'🍵':(WORDS.find(w=>w[0].test(x.name.toLowerCase()))||[])[1])||BYCAT[x.cat]||'🍴';
 const noPic=new Set();
 window.noPhoto=img=>{noPic.add(img.getAttribute('src'));img.remove()};
@@ -3243,7 +3255,11 @@ function totals(o){
   const rate=o.rate??cfg.rate,half=Math.round(tax*rate/200);
   return{sub,disc,tax,half,rate,total:tax+2*half};
 }
-const menu=()=>cfg.menu.map(m=>({...m,cat:m.cat||catOf(m.code)}));
+const groupCat=m=>{const c=m.cat||catOf(m.code),n=String(m.name);
+  if(/^(beverage|other)$/i.test(c)&&/juice|shake|soda|sharbat/i.test(n))return'Juice';
+  if(/^(dessert|other)$/i.test(c)&&/ice ?cream|kulfi|falooda|sundae/i.test(n))return'Ice cream';
+  return c};
+const menu=()=>cfg.menu.map(m=>({...m,cat:groupCat(m)}));
 const all=()=>Object.values(data.orders);
 const open=()=>all().filter(o=>!o.paidAt&&!o.void&&!o.due).sort((a,b)=>a.at-b.at);
 
@@ -3355,6 +3371,13 @@ function drawReminders(){
   if(ring.length){ring.forEach(x=>buzzed[x.key]=now);buzz()}
 }
 setInterval(drawReminders,15000);
+/* the ! appears on time even when nothing else changes */
+let waitKey='';
+setInterval(()=>{
+  if(!ready||tab!=='pos')return;
+  const key=open().filter(waited).map(x=>x.id)+'';
+  if(key!==waitKey){waitKey=key;render()}
+},5000);
 /* reminders and meal times change with the clock, not only with new data */
 let clockKey='';
 setInterval(()=>{
@@ -3514,7 +3537,8 @@ const needBill=o=>{if(o.type!=='Takeaway'||!o.table||o.paidAt)return false;const
 const tableOrder=t=>tableBills(t)[0];
 /* open takeaways with no table: listed under the Takeaway tile like bills under a table */
 /* blinking badge: red = not sent to the kitchen, amber = sent but not served */
-const flag=list=>{const f=list.some(x=>(x.kots||[]).some(k=>k.readyAt&&!k.servedAt))?'ready':list.some(toSend)?'send':list.some(x=>(x.kots||[]).some(k=>!k.servedAt&&k.items.some(i=>i.qty>0)))?'serve':'';
+const waited=x=>Date.now()-x.at>=REMIND; // x.at is when the first item went in
+const flag=list=>{const old=list.filter(waited),f=list.some(x=>(x.kots||[]).some(k=>k.readyAt&&!k.servedAt))?'ready':old.some(toSend)?'send':old.some(x=>(x.kots||[]).some(k=>!k.servedAt&&k.items.some(i=>i.qty>0)))?'serve':'';
   return f?` data-flag="${f}" title="${f==='ready'?'Ready to collect':f==='send'?'Not sent to kitchen':'Not served'}"`:''};
 const takeBills=()=>open().filter(x=>x.type==='Takeaway'&&!x.table&&x.lines.length).sort((a,b)=>(a.seq||a.at)-(b.seq||b.at));
 const billsTag=t=>{const n=tableBills(t).length;return n?` · ${n} bill${n>1?'s':''}`:''};
@@ -4239,9 +4263,9 @@ function drawMenu(){
 let pickList={},pickFilter={q:'',cuisine:'',veg:''};
 function pickRows(){
   const have=new Set(cfg.menu.map(m=>dishKey(m.name))),q=pickFilter.q.trim().toLowerCase();
-  return catalogue().map(x=>({...x,on:have.has(dishKey(x.name))})).filter(x=>(!pickFilter.cuisine||x.cuisine===pickFilter.cuisine)&&(!pickFilter.veg||x.veg===(pickFilter.veg==='v'))&&(!q||(x.name+' '+x.cat).toLowerCase().includes(q)));
+  return listed().map(x=>({...x,on:have.has(dishKey(x.name))})).filter(x=>(!pickFilter.cuisine||x.cuisine===pickFilter.cuisine)&&(!pickFilter.veg||x.veg===(pickFilter.veg==='v'))&&(!q||(x.name+' '+x.cat).toLowerCase().includes(q)));
 }
-const CATS=['Tiffin','Starter','Soup','Chaat','Main course','Breads','Rice','Chinese','Sides','Dessert','Beverage'];
+const CATS=['Tiffin','Starter','Soup','Chaat','Main course','Breads','Rice','Chinese','Sides','Dessert','Ice cream','Juice','Beverage'];
 function paintPick(){
   const rows=pickRows();
   $('#picklist').innerHTML=CATS.map(c=>{const l=rows.filter(x=>x.cat===c);if(!l.length)return'';const free=l.filter(x=>!x.on);
@@ -4258,7 +4282,7 @@ function openPick(){
 function addPicked(){
   if(!ready||!isOwner())return;
   const have=new Set(cfg.menu.map(m=>dishKey(m.name))),codes=new Set(cfg.menu.map(m=>m.code)),add=[];
-  const chosen=catalogue().filter(x=>x.code in pickList&&!have.has(dishKey(x.name)));
+  const chosen=listed().filter(x=>x.code in pickList&&!have.has(dishKey(x.name)));
   if(chosen.some(x=>!(+pickList[x.code]>0))){const x=chosen.find(x=>!(+pickList[x.code]>0));pickFilter={q:x.name,cuisine:'',veg:''};$('#pickq').value=x.name;$('#pickcu').value=$('#pickveg').value='';paintPick();toast('Enter a price for '+x.name+'.');return}
   chosen.forEach(x=>{let code=x.code,n=1;while(codes.has(code))code=x.code+'-'+n++;codes.add(code);add.push({code,name:x.name,price:+pickList[x.code],cat:x.cat,veg:x.veg,recipe:[],slots:[]})});
   $('#pickdlg').close();
@@ -4337,12 +4361,35 @@ function saveCombo(){
   cfg.menu=old?cfg.menu.map(x=>x.code===code?item:x):[...cfg.menu,item];
   saveCfg();comboForm={code:'',title:'',price:'',qty:{}};comboFind='';document.activeElement?.blur();render();toast('Combo saved.');
 }
-let mealOpen=false;
+let mealOpen=false,lastSlots=null;
+function slotTable(m){
+  const cats=[...new Set([...CATS,...m.map(x=>x.cat)])].filter(c=>m.some(x=>x.cat===c)),off=ready?'':'disabled';
+  const all=(slot,cat,label)=>`<input type="checkbox" data-bulk="${slot}" data-group="${esc(cat)}" ${off} aria-label="${esc(label)}">`;
+  setTimeout(syncBulk);
+  return`<table class="mt"><tr><th><label class="allbox">${all('*','','All dishes, all meals')} Select all</label></th>${slots().map(s=>`<th><label class="allbox">${all(s.id,'','All dishes at '+s.name)} ${esc(s.name)}</label></th>`).join('')}</tr>`+
+  cats.map(c=>`<tr class="grp"><td><label class="allbox">${all('*',c,'All of '+c+', all meals')} <b>${esc(c)}</b></label></td>${slots().map(s=>`<td>${all(s.id,c,'All of '+c+' at '+s.name)}</td>`).join('')}</tr>`+
+    m.filter(x=>x.cat===c).map(x=>`<tr><td>${esc(x.name)}</td>${slots().map(s=>`<td><input type="checkbox" data-tag="${s.id}" data-code="${esc(x.code)}" data-in="${esc(c)}" ${(x.slots||[]).includes(s.id)?'checked':''} ${off} aria-label="${esc(x.name)} at ${esc(s.name)}"></td>`).join('')}</tr>`).join('')).join('')+'</table>';
+}
+/* the boxes a select-all box stands for, and whether all, some or none of them are ticked */
+const under=b=>[...document.querySelectorAll('#meals [data-tag]')].filter(t=>(b.dataset.bulk==='*'||t.dataset.tag===b.dataset.bulk)&&(!b.dataset.group||t.dataset.in===b.dataset.group));
+function syncBulk(){document.querySelectorAll('#meals [data-bulk]').forEach(b=>{const l=under(b),n=l.filter(t=>t.checked).length;b.checked=!!n&&n===l.length;b.indeterminate=!!n&&n<l.length})}
+document.addEventListener('change',e=>{
+  const b=e.target;if(!b.dataset.bulk||!isOwner())return;
+  lastSlots=new Map(cfg.menu.map(m=>[m.code,m.slots||[]]));
+  const change={};under(b).forEach(t=>{t.checked=b.checked;(change[t.dataset.code]=change[t.dataset.code]||[]).push(t.dataset.tag)});
+  cfg.menu=cfg.menu.map(m=>{const ids=change[m.code];if(!ids)return m;const rest=(m.slots||[]).filter(s=>!ids.includes(s));return{...m,slots:b.checked?[...rest,...ids]:rest}});
+  syncBulk();$('[data-undoslots]').hidden=false;saveCfg();toast('Meal times saved.');
+});
+document.addEventListener('click',e=>{
+  if(!e.target.dataset?.undoslots||!lastSlots||!isOwner())return;
+  cfg.menu=cfg.menu.map(m=>lastSlots.has(m.code)?{...m,slots:lastSlots.get(m.code)}:m);lastSlots=null;saveCfg();render();toast('Meal times put back.');
+});
 function mealPanel(m){
   return`<div class="panel gap"><details id="meals" ${mealOpen?'open':''}><summary><b>Meal times: Breakfast, Lunch, Evening snacks, Dinner</b></summary>
   <p class="mut">Set the hours, then tick when each dish is served. A dish with no tick is served all day. Changes save at once.</p>
   <div class="scroll"><table><tr><th>Meal</th><th>From</th><th>To</th></tr>${slots().map(s=>`<tr><td>${esc(s.name)}</td>${['from','to'].map(k=>`<td><input type="time" data-time="${s.id}" data-end="${k}" value="${s[k]}" aria-label="${esc(s.name)} ${k}" ${ready?'':'disabled'}></td>`).join('')}</tr>`).join('')}</table></div>
-  <div class="scroll gap"><table class="mt"><tr><th>Dish</th>${slots().map(s=>`<th>${esc(s.name)}</th>`).join('')}</tr>${m.map(x=>`<tr><td>${esc(x.name)}</td>${slots().map(s=>`<td><input type="checkbox" data-tag="${s.id}" data-code="${esc(x.code)}" ${(x.slots||[]).includes(s.id)?'checked':''} ${ready?'':'disabled'} aria-label="${esc(x.name)} at ${esc(s.name)}"></td>`).join('')}</tr>`).join('')}</table></div></details></div>`;
+  <button data-undoslots="1" ${lastSlots?'':'hidden'}>Undo last select all</button>
+  <div class="scroll gap">${slotTable(m)}</div></details></div>`;
 }
 document.addEventListener('toggle',e=>{if(e.target.id==='meals')mealOpen=e.target.open},true);
 document.addEventListener('change',e=>{
@@ -4351,6 +4398,7 @@ document.addEventListener('change',e=>{
     if(!x.value)return;
     cfg.slots=slots().map(s=>s.id===d.time?{...s,[d.end]:x.value}:s);
   }else cfg.menu=cfg.menu.map(m=>m.code===d.code?{...m,slots:x.checked?[...new Set([...(m.slots||[]),d.tag])]:(m.slots||[]).filter(s=>s!==d.tag)}:m);
+  if(d.tag){lastSlots=null;$('[data-undoslots]').hidden=true;syncBulk()}
   saveCfg();toast('Meal times saved.');
 });
 /* ---------- dish to grocery mapping ---------- */
@@ -4521,7 +4569,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.51';
+const APP_VERSION='7.52';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

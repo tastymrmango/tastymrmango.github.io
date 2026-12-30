@@ -3313,11 +3313,6 @@ const slotOn=s=>s.from<=s.to?hm()>=s.from&&hm()<s.to:hm()>=s.from||hm()<s.to;
 const time12=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')};
 const slotsOf=m=>slots().filter(s=>(m.slots||[]).includes(s.id));
 const inTime=m=>!slotsOf(m).length||slotsOf(m).some(slotOn);
-const USUAL={tiffin:['breakfast'],rice:['lunch'],'main course':['lunch'],breads:['dinner'],starter:['dinner']};
-function mealHint(m){
-  const tagged=slotsOf(m),list=tagged.length?tagged:slots().filter(t=>(USUAL[String(m.cat).trim().toLowerCase()]||[]).includes(t.name.trim().toLowerCase()));
-  return !list.length||list.some(slotOn)?'':list.map(t=>t.name).join(' · ');
-}
 const whenText=m=>slotsOf(m).map(s=>s.name+' '+time12(s.from)+'–'+time12(s.to)).join(', ');
 let slotView='now';
 function inView(m){
@@ -4188,7 +4183,7 @@ function drawPos(){
   const q=search.toLowerCase();
   $('#items').innerHTML=(q?m.filter(dietOk):shown).filter(x=>(q||cat==='All'||x.cat===cat)&&(x.name+' '+x.code).toLowerCase().includes(q)).sort((a,b)=>!!b.combo-!!a.combo).map(x=>{
     const n=o.lines.reduce((s,l)=>s+(l.code===x.code?l.qty:0),0),out=isOut(x.code)||left(x)===0,code=esc(x.code),asked=soldRec(x.code)?.status==='asked';
-    return`<div class="tile ${x.combo?'combo':''} ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${x.combo?comboLabel(x):esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}${mealHint(x)?`<small class="meal">${esc(mealHint(x))}</small>`:''}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
+    return`<div class="tile ${x.combo?'combo':''} ${x.veg?'':'n'} ${n?'on':''} ${out?'off':''}" title="${x.veg?'Veg':'Non-veg'}">${pic(x)}<span class="nm">${x.combo?comboLabel(x):esc(x.name)}${isOut(x.code)?'<small class="stk low">Out of stock</small>':stockTag(x)}${asked?'<small class="stk low">Reported out, waiting for approval</small>':''}${slotView==='out'&&soldRec(x.code)?.remindAt?`<small class="mut">Reminder ${esc(clock(soldRec(x.code).remindAt))}</small>`:''}</span><b>₹${x.price}</b><div class="tacts">${outButton(x)}${n?`<button data-a="less" data-code="${code}" aria-label="Remove one ${esc(x.name)}">−</button><b>${n}</b>`:''}<button class="pri" data-add="${code}" ${out?'disabled':''} aria-label="Add ${esc(x.name)}">+ Add</button></div></div>`}).join('')||'<p class="mut">Nothing matches.</p>';
   if(slotView==='out'&&!q&&!inSlot.length)$('#items').innerHTML='<p class="mut">Nothing is out of stock.</p>';
   const dine=(o.type||'Dine-in')==='Dine-in';$('#tables').hidden=o.type==='Delivery';
   for(const [a,show] of [['move',dine],['split',o.type!=='Delivery'],['merge',dine]])$(`.acts [data-a=${a}]`).style.display=show?'':'none';
@@ -4756,7 +4751,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.70';
+const APP_VERSION='7.71';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

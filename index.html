@@ -38,7 +38,13 @@ async function run(fn, ...args) {
   const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', token: 'Getting token…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
   try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
-  const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) })).json();
+  let r;
+  for (let turn = 0;; turn++) {
+    r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) })).json();
+    // busy: others are saving and nothing was done for us yet, so wait a moment and take our turn again
+    if (!r.busy || turn >= 3 || act === 'paylink') break;
+    await new Promise(z => setTimeout(z, 1000 + Math.random() * 2000 * (turn + 1)));
+  }
   if (r.failed) throw new Error('failed');
   return r.result;
   } finally { if (done) done(); }
@@ -4717,7 +4723,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.68';
+const APP_VERSION='7.69';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

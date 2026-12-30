@@ -2755,6 +2755,7 @@ window.appStore = async function () {
     history: () => api('history'),
     cancelOld: x => api('cancelold', x),
     find: date => api('find', { date }),
+range: (from, to) => api('range', { from, to }),
     userChoices: () => savePeople().then(cachedPeople),
     /* forget who is signed in on this device; refused while a change is still being saved */
     logout: () => {
@@ -4249,18 +4250,61 @@ const oldBillText=b=>[cfg.hotel||'HYVS_RS',cfg.address||'',cfg.gstin?'GSTIN: '+c
   ...b.items.replace(/\(complimentary[^)]*\)/g,'(complimentary)').split('; '),'--------------------------------','Subtotal: ₹'+b.sub.toFixed(2),b.disc?'Discount: ₹'+b.disc.toFixed(2):'','CGST: ₹'+b.cgst.toFixed(2),'SGST: ₹'+b.sgst.toFixed(2),'TOTAL: ₹'+b.total.toFixed(2),'Paid by: '+b.pay].filter(Boolean).join('\n');
 document.addEventListener('input',e=>{if(e.target.id==='fdate')findDate=e.target.value;else if(e.target.id==='ftext')findText=e.target.value});
 let billsShown=100; // drawing thousands of rows at once freezes a tablet
+const oldest=()=>ymd(Date.now()-89*864e5); // days before this are read from the Google Sheet
+/* months, quarters and financial years (April to March) offered for download */
+function periods(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),span=(label,from,n)=>({label,from:ymd(from),to:ymd(new Date(from.getFullYear(),from.getMonth()+n,0))});
+  const name=d=>d.toLocaleDateString('en-IN',{month:'short',year:'numeric'}),fy=m<3?y-1:y;
+  return[
+    ['Month',Array.from({length:12},(_,i)=>{const d=new Date(y,m-i,1);return span(name(d),d,1)})],
+    ['Quarter',Array.from({length:8},(_,i)=>{const d=new Date(y,m-m%3-3*i,1);return span(name(d)+' to '+name(new Date(d.getFullYear(),d.getMonth()+2,1)),d,3)})],
+    ['Financial year',[0,1,2].map(i=>span('FY '+(fy-i)+'-'+String(fy-i+1).slice(2),new Date(fy-i,3,1),12))]];
+}
+let csvPick='';
+async function downloadBills(b){
+  const p=periods().flatMap(x=>x[1]).find(x=>x.from+'|'+x.to===$('#cperiod').value);if(!p)return;
+  let rows;b.disabled=true;b.textContent='Preparing…';
+  try{
+    rows=db?await db.range(p.from,p.to):paid().filter(o=>ymd(o.paidAt)>=p.from&&ymd(o.paidAt)<=p.to).map(o=>{const t=totals(o);return{date:ymd(o.paidAt),time:tm(o.paidAt),no:o.no,type:o.type||'Dine-in',table:o.table,customer:o.customer,phone:o.phone,pay:o.pay,items:o.lines.map(l=>l.qty+' x '+l.name).join('; '),sub:t.sub/100,disc:t.disc/100,cgst:t.cgst/100,sgst:t.sgst/100,total:t.total/100,status:o.cancelled?'Cancelled':'Paid'}});
+    if(!Array.isArray(rows))throw 0;
+  }catch(e){b.disabled=false;b.textContent='Download CSV';say('Could not download. Check the connection and that the new Code.gs is deployed.');return}
+  b.disabled=false;b.textContent='Download CSV';
+  if(!rows.length){say('No bills in '+p.label+'.');return}
+  const keys=['no','date','time','type','table','customer','phone','pay','items','sub','disc','cgst','sgst','total','status'];
+  saveFile('bills-'+p.from+'-to-'+p.to+'.csv',csv([['Bill','Date','Time','Type','Table','Customer','Phone','Payment','Items','Subtotal','Discount','CGST','SGST','Total','Status'],...rows.map(x=>keys.map(k=>x[k]??''))]));
+}
+function billTools(){
+  return`<div class="panel"><div class="row gap" style="flex-wrap:wrap;align-items:end"><label>Bills for date<br><input id="bdate" type="date" max="${ymd(Date.now())}" value="${findDate}"></label>${findDate?'<button data-a="alldates">Show all dates</button>':''}</div>${isOwner()?`<div class="row gap" style="flex-wrap:wrap;align-items:end;margin-top:10px"><label>Download bills for<br><select id="cperiod">${periods().map(([g,l])=>`<optgroup label="${g}">${l.map(x=>{const v=x.from+'|'+x.to;return`<option value="${v}" ${v===csvPick?'selected':''}>${x.label}</option>`}).join('')}</optgroup>`).join('')}</select></label><button class="pri" data-a="billcsv">Download CSV</button></div>`:''}</div>`;
+}
+/* the chosen date is older than what is loaded, so show what the Sheet holds */
+function oldTable(){
+  const rows=findFor===findDate&&findList;
+  return`<div class="panel scroll">${!rows?'<p class="mut">Looking up that date…</p>':rows.length?`<table><tr><th>Bill ref</th><th>Settled at</th><th>Type</th><th>Amount</th><th>Status</th><th></th></tr>${rows.map((x,i)=>`<tr><td>${esc(x.no)}</td><td>${esc(x.time)}</td><td>${esc(x.type)}</td><td>₹${x.total.toFixed(2)}</td><td class="${x.status==='Cancelled'?'neg':''}">${x.status==='Cancelled'?'Cancelled':'Paid'}</td><td><button data-a="oldbill" data-i="${i}">View bill</button></td></tr>`).join('')}</table>`:'<p class="mut">No bills found on that date.</p>'}</div>`;
+}
+document.addEventListener('change',async e=>{
+  if(e.target.id==='cperiod'){csvPick=e.target.value;return}
+  if(e.target.id!=='bdate')return;
+  const date=findDate=e.target.value;e.target.blur();findList=null;findFor='';
+  billFilter={no:'',date:date?day(new Date(date+'T12:00')):'',type:'',amt:'',status:''};billsShown=100;render();
+  if(!date||date>=oldest())return;
+  if(!db){findList=[];findFor=date;render();return}
+  try{const list=await db.find(date);if(findDate===date){findList=list;findFor=date}}
+  catch(x){say('Could not look up that date. Check the connection and try again.')}
+  render();
+});
 /* one table of settled bills, filtered from the drop-downs in its headings */
-let billFilter={no:'',date:'',type:'',amt:''};
+let billFilter={no:'',date:'',type:'',amt:'',status:''};
 const AMOUNTS={'Under ₹200':[0,20000],'₹200 to ₹499':[20000,50000],'₹500 to ₹999':[50000,100000],'₹1000 and above':[100000,Infinity]};
 function drawBills(){
-  const rows=paid().map(o=>({o,no:String(o.no||''),date:day(o.paidAt),type:o.type||'Dine-in',total:totals(o).total}));
-  const hit=rows.filter(x=>['no','date','type'].every(k=>!billFilter[k]||x[k]===billFilter[k])&&(!billFilter.amt||x.total>=AMOUNTS[billFilter.amt][0]&&x.total<AMOUNTS[billFilter.amt][1]));
+  const rows=paid().map(o=>({o,no:String(o.no||''),date:day(o.paidAt),type:o.type||'Dine-in',total:totals(o).total,status:o.cancelled?'Cancelled':'Paid'}));
+  const hit=rows.filter(x=>['no','date','type','status'].every(k=>!billFilter[k]||x[k]===billFilter[k])&&(!billFilter.amt||x.total>=AMOUNTS[billFilter.amt][0]&&x.total<AMOUNTS[billFilter.amt][1]));
   const l=hit.slice(0,billsShown);
   const pick=(k,label,values)=>`<th>${label}<br><select data-bf="${k}" aria-label="Filter by ${label}" style="width:auto;max-width:150px;font-weight:400"><option value="">All</option>${values.map(v=>`<option value="${esc(v)}" ${billFilter[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></th>`;
-  const uniq=k=>[...new Set(rows.map(x=>x[k]))];
-  $('#page').innerHTML=`<div class="panel scroll"><table><tr>${pick('no','Bill ref',uniq('no'))}${pick('date','Settled on',uniq('date'))}${pick('type','Type',uniq('type'))}${pick('amt','Amount',Object.keys(AMOUNTS))}<th></th></tr>${l.map(({o,no,date,type,total})=>`<tr><td>${esc(no)}${o.cancelled?'<br><small class="neg">Cancelled</small>':''}</td><td>${date}<br><small class="mut">${tm(o.paidAt)}</small></td><td>${esc(type)}</td><td>${money(total)}</td><td><button data-view="${esc(o.id)}" style="white-space:nowrap">View bill</button></td></tr>`).join('')}</table>${l.length?'':'<p class="mut">No bills match.</p>'}${hit.length>l.length?`<button data-a="morebills">Show 100 more (${hit.length-l.length} older bills)</button>`:''}</div>`;
+  const uniq=k=>[...new Set([...rows.map(x=>x[k]),billFilter[k]].filter(Boolean))];
+  if(findDate&&findDate<oldest()){$('#page').innerHTML=billTools()+oldTable();return}
+  $('#page').innerHTML=billTools()+`<div class="panel scroll"><table><tr>${pick('no','Bill ref',uniq('no'))}${pick('date','Settled on',uniq('date'))}${pick('type','Type',uniq('type'))}${pick('amt','Amount',Object.keys(AMOUNTS))}${pick('status','Status',['Paid','Cancelled'])}<th></th></tr>${l.map(({o,no,date,type,total,status})=>`<tr><td>${esc(no)}</td><td>${date}<br><small class="mut">${tm(o.paidAt)}</small></td><td>${esc(type)}</td><td>${money(total)}</td><td class="${o.cancelled?'neg':''}">${status}</td><td><button data-view="${esc(o.id)}" style="white-space:nowrap">View bill</button></td></tr>`).join('')}</table>${l.length?'':'<p class="mut">No bills match.</p>'}${hit.length>l.length?`<button data-a="morebills">Show 100 more (${hit.length-l.length} older bills)</button>`:''}</div>`;
 }
-document.addEventListener('change',e=>{const k=e.target.dataset?.bf;if(!k)return;billFilter[k]=e.target.value;billsShown=100;e.target.blur();render()});
+document.addEventListener('change',e=>{const k=e.target.dataset?.bf;if(!k)return;billFilter[k]=e.target.value;if(k==='date')findDate='';billsShown=100;e.target.blur();render()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]')){billsShown+=100;render()}});
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
@@ -4601,7 +4645,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.57';
+const APP_VERSION='7.59';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4714,6 +4758,8 @@ const actions={
   takedone:()=>{if(order().lines.length)holdOrder();else{fresh();render()}},
   take:(b,d)=>{b.blur();toggleTake(+d.i)},
   pend:b=>{pendOpen=!pendOpen;b.blur();render()},
+  alldates:()=>{findDate='';findList=null;billFilter.date='';render()},
+  billcsv:b=>downloadBills(b),
   diet:(b,d)=>{diet=d.id;b.blur();render()},
   pickbill:(b,d)=>{const o=order(),then=afterTable;afterTable=null;o.table=d.t;o.toBill=d.id;o.askedTable=true;keep(o);$('#dlg').close();then?.();render()},
   newbill:(b,d)=>{if(order().id||order().table!==d.t){fresh();const o=order();o.type='Dine-in';o.table=d.t;keep(o)}b.blur();render()},

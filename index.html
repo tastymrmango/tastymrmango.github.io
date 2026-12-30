@@ -4339,6 +4339,14 @@ function drawBills(){
 }
 document.addEventListener('change',e=>{const k=e.target.dataset?.bf;if(!k)return;billFilter[k]=e.target.value;billsShown=100;e.target.blur();render()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]')){billsShown+=100;render()}});
+/* while a dish name is typed, list the dishes already on the menu; a tap edits that one */
+document.addEventListener('input',e=>{
+  if(e.target.id!=='mn')return;
+  let box=$('#msug');if(!box){box=document.createElement('div');box.id='msug';box.style.cssText='display:grid;gap:6px;margin-top:8px;max-height:260px;overflow:auto';e.target.closest('.row').after(box)}
+  const q=e.target.value.trim().toLowerCase();
+  const hits=q?menu().filter(x=>x.code!==editing&&[x.name,x.nameTa,x.nameHi,x.code].join(' ').toLowerCase().includes(q)).slice(0,8):[];
+  box.innerHTML=hits.length?'<small class="mut">Already on the menu. Tap one to edit it.</small>'+hits.map(x=>`<button type="button" ${x.combo?`data-a="comboedit" data-code="${esc(x.code)}"`:`data-edit="${esc(x.code)}"`} style="text-align:left">${esc(x.name)} <span class="mut">· ${esc(x.code)} · ${esc(x.cat)} · ₹${x.price}</span></button>`).join(''):'';
+});
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
   const recipe=[0,1,2,3].map(i=>{const r=e.recipe?.[i]||{};return`<div class="row gap"><select id="rs${i}" style="max-width:220px" aria-label="Stock item ${i+1}"><option value="">No stock item</option>${stock.map(s=>`<option value="${s.id}" ${r.id===s.id?'selected':''}>${esc(s.name)} (${esc(s.unit)})</option>`).join('')}</select><input id="rq${i}" type="number" min="0" step="any" placeholder="Used per portion" value="${r.qty||''}" style="width:160px"></div>`}).join('');
@@ -4678,7 +4686,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.64';
+const APP_VERSION='7.65';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

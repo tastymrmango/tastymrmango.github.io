@@ -3530,7 +3530,11 @@ function pendingEntries(list){
 }
 const openOrder=id=>{if(stillOld())return false;fresh();cur=id;heldTable='';tab='pos';return true};
 let pendOpen=false;
-document.addEventListener('click',e=>{if(e.target.closest?.('#held button'))pendOpen=false},true);
+document.addEventListener('click',e=>{
+  if(e.target.closest?.('#held button'))pendOpen=false;
+  // the tab already chosen raises no change event, so close the pending list here
+  if(pendOpen&&e.target.closest?.('.seg label')){pendOpen=false;setTimeout(render)}
+},true);
 function drawPending(o){
   const box=$('#held'),seg=$('[name=type]').closest('.seg');if(box.previousElementSibling!==seg)seg.after(box);
   let pb=$('#pendbtn');if(!pb){pb=document.createElement('button');pb.type='button';pb.id='pendbtn';pb.dataset.a='pend';seg.append(pb)}
@@ -3602,16 +3606,34 @@ const SPICE=['Less spicy','Medium spicy','Extra spicy'];
 const baseName=n=>n.replace(/ \((Less spicy|Medium spicy|Extra spicy)\)$/,'');
 const spiceOf=n=>SPICE.find(s=>n.endsWith(' ('+s+')'))||'';
 const unsentQty=(o,l)=>Math.max(0,l.qty-(o.sent?.[l.name]||0));
+/* plates already sent that the kitchen has not marked ready or served */
+const openQty=(o,l)=>(o.kots||[]).filter(k=>!k.done&&!k.servedAt&&(!isDine(o)||!!k.pack===!!l.take)).reduce((a,k)=>a+k.items.reduce((b,i)=>b+(i.name===l.name&&i.qty>0?i.qty:0),0),0);
 /* one, two or three chillies; tapping the chosen level again goes back to normal */
 function spiceBox(o,l,i){
   if(l.nokot||l.code==='PACK')return'';
-  const now=SPICE.indexOf(spiceOf(l.name))+1,off=unsentQty(o,l)?'':'disabled';
+  const now=SPICE.indexOf(spiceOf(l.name))+1,off=unsentQty(o,l)||openQty(o,l)?'':'disabled';
   return`<span class="chilis" role="group" aria-label="Spice level for ${esc(baseName(l.name))}">${SPICE.map((s,n)=>`<button type="button" data-chili="${n+1}" data-i="${i}" class="${n<now?'lit':''}" title="${s}" aria-label="${s}" aria-pressed="${n+1===now}" ${off}>🌶️</button>`).join('')}</span>`;
 }
-/* only the plates not yet sent to the kitchen change; sent ones stay as cooked */
-function setSpice(i,spice){
+/* unsent plates and sent ones still waiting to be cooked change; ready or served ones stay */
+async function setSpice(i,spice){
   const o=order(),l=o.lines[i];if(!l)return;
-  const n=unsentQty(o,l),name=baseName(l.name)+(spice?' ('+spice+')':'');if(!n||name===l.name)return;
+  const name=baseName(l.name)+(spice?' ('+spice+')':'');if(name===l.name)return;
+  const fresh=Math.min(l.qty,unsentQty(o,l)),sentPlates=Math.min(l.qty-fresh,openQty(o,l)),n=fresh+sentPlates;if(!n)return;
+  if(sentPlates){
+    if(db?.ping&&!(await reachable())){alertDialog('No internet. The spice level was NOT changed. Tell the kitchen yourself.');return}
+    if(order()!==o||o.lines[i]!==l){say('The order changed on screen. Choose the spice level again.');return}
+    let left=sentPlates;
+    o.kots=o.kots.map(k=>{
+      if(!left||k.done||k.servedAt||isDine(o)&&!!k.pack!==!!l.take)return k;
+      const items=[];let hit=false;
+      k.items.forEach(x=>{const m=x.name===l.name&&x.qty>0?Math.min(left,x.qty):0;if(!m){items.push(x);return}
+        left-=m;hit=true;if(x.qty>m)items.push({...x,qty:x.qty-m});items.push({...x,name,qty:m})});
+      return hit?{...k,items,changed:Date.now()}:k;
+    });
+    o.sent={...o.sent,[l.name]:(o.sent[l.name]||0)-sentPlates,[name]:(o.sent?.[name]||0)+sentPlates};
+    if(!o.sent[l.name])delete o.sent[l.name];
+    toast('Kitchen ticket updated. If it was printed, tell the cook.');
+  }
   if(l.take&&o.parcel?.[l.name]){const m=Math.min(n,o.parcel[l.name]);o.parcel[l.name]-=m;o.parcel[name]=(o.parcel[name]||0)+m}
   const same=o.lines.find(a=>a!==l&&a.name===name&&a.code===l.code&&a.price===l.price&&!a.take===!l.take&&!a.comp===!l.comp&&a.why===l.why);
   if(same){same.qty+=n;l.qty-=n;if(!l.qty)o.lines.splice(i,1)}
@@ -4321,7 +4343,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='kpri'||!isOwner())retur
 function drawKitchen(){
   const list=all().flatMap(o=>cooking(o).map(k=>({o,k}))).filter(x=>!x.o.void&&!x.o.cancelled&&!x.k.servedAt&&Date.now()-x.k.at<864e5).sort((a,b)=>rank(a)-rank(b)||a.k.at-b.k.at);
   const stop=stopCards();
-  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)&&!k.done?'<span class="prio">PRIORITY</span>':''}${lateBy(k)?`<span class="prio">ARRIVED LATE (${lateBy(k)} min)</span>`:''}</div>${o.token&&selfPickup(o)?`<div class="tokenline">Token <b>${o.token}</b></div>`:''}<b>${esc(where(o).replace(/ · Token \d+$/,''))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':(isDine(o)&&!k.pack?'Served':'Handed over')+' · clear'}</button>${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
+  $('#page').innerHTML=kbar()+(list.length||stop?'<div class="mgrid">'+stop+list.map(({o,k},n)=>`<div class="panel kcard"><div class="khead"><span class="qno ${n?'':'first'}" aria-label="Number ${n+1} in line">${n+1}</span><span class="otype ${isDine(o)&&!k.pack?'':'pack'}">${k.pack?'TAKEAWAY · PACK':isDine(o)?'DINE-IN':o.type.toUpperCase()+' · PACK'}</span></div><div class="kflag">${late(k)?'<span class="prio">WAITING LONG</span>':first(o)&&!k.done?'<span class="prio">PRIORITY</span>':''}${k.changed&&!k.done?'<span class="prio">SPICE CHANGED</span>':''}${lateBy(k)?`<span class="prio">ARRIVED LATE (${lateBy(k)} min)</span>`:''}</div>${o.token&&selfPickup(o)?`<div class="tokenline">Token <b>${o.token}</b></div>`:''}<b>${esc(where(o).replace(/ · Token \d+$/,''))}</b><div class="mut">${new Date(k.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}${o.paidAt?' · bill paid':''}</div>${k.noteOnly?'<b class="neg">NEW NOTE</b>':''}<ul>${k.items.map(i=>`<li class="${i.qty<0?'neg':''}">${i.qty<0?'CANCEL '+-i.qty:i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${k.note?`<p>Note: ${esc(k.note)}</p>`:''}<div class="kbtns">${k.done||k.noteOnly||isWaiter()?'':`<button class="pri ready" data-a="ready" data-id="${o.id}" data-k="${k.id}">Ready to collect</button>`}<button class="pri" data-a="served" data-id="${o.id}" data-k="${k.id}">${k.noteOnly?'Note seen':(isDine(o)&&!k.pack?'Served':'Handed over')+' · clear'}</button>${k.done&&!k.noteOnly?'<b class="kdone">✓ Ready to collect</b>':''}${isWaiter()?'':`<button data-a="printkot" data-id="${o.id}" data-k="${k.id}">Print</button>`}</div></div>`).join('')+'</div>':'<p class="mut">No orders waiting in the kitchen.</p>');
 }
 let findDate='',findText='',findList=null,findFor='';
 function findPanel(){
@@ -4786,7 +4808,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.73';
+const APP_VERSION='7.74';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

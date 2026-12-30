@@ -4658,7 +4658,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.61';
+const APP_VERSION='7.62';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4889,7 +4889,7 @@ const actions={
     const open=$('#dlg');if(open.open&&open.classList.contains('drop')){open.close();return}
     const others=(await db.userChoices()).filter(p=>p.name!==db.who());
     const me=db.myId();
-    dialog(`<div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><p id="logouterr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="logout">Log out</button><button data-a="closedlg">Close</button></div>`);
+    dialog(`<div style="display:flex;justify-content:flex-end;gap:8px"><button data-a="logout" aria-label="Log out" title="Log out" style="width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#c62828"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button><button data-a="closedlg" aria-label="Close" title="Close" style="width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center;flex-wrap:nowrap;white-space:nowrap;font-size:13px">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><p id="logouterr" class="neg" role="alert"></p>`);
     dropUnder($('#user'));
   },
   switchto:(b,d)=>db.switchUser(d.id),

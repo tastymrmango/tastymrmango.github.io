@@ -214,6 +214,7 @@ input.hasx,textarea.hasx{padding-right:34px!important;background-image:url("data
 .grphead{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}#meals #slotcat{width:auto;min-width:180px;margin:0}
 .pic.art img{object-fit:contain}#items .pic.art,.pic.art{width:58px;height:58px;border-radius:14px}#items .pic.art img,.pic.art img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}.dish .pic.art{width:96px;height:96px}@media(max-width:560px){#items .pic.art{width:36px;height:36px;border-radius:9px}}
 @media(max-width:560px){#items .tile .nm{font-size:13px}}
+#ihint .have{margin:10px 0 0;font-size:17px}#ihint .row{margin-top:8px;align-items:center}
 </style>
 </head>
 <body>
@@ -4443,10 +4444,29 @@ function mapPanel(list){
 document.addEventListener('change',e=>{if(e.target.id==='mapdish'){mapDish=e.target.value;e.target.blur();render()}});
 function drawStock(){
   const list=Object.values(data.stock).sort((a,b)=>a.name.localeCompare(b.name)),have=new Map(list.map(x=>[x.id,onHand(x)])),buy=list.filter(x=>have.get(x.id)<=x.min),today=ymd(Date.now()),usedToday=id=>num(sales().filter(o=>ymd(o.paidAt)===today).reduce((a,o)=>a+(o.used?.[id]||0),0));
-  $('#page').innerHTML=mapPanel(list)+`<div class="panel gap"><b>Add stock item</b><div class="form gap">${field('iname','Item, e.g. Chicken')}${field('iqty','Quantity now','number','min="0" step="any"')}<label>Unit<select id="iunit" data-f="iunit">${['kg','g','litre','ml','boxes','packets','pieces'].map(u=>`<option ${val('iunit')===u?'selected':''}>${u}</option>`).join('')}</select></label>${field('imin','Low alert at','number','min="0" step="any"')}<button data-a="iadd" class="pri">Add item</button></div></div>
+  $('#page').innerHTML=mapPanel(list)+`<div class="panel gap"><b>Add stock item</b><div class="form gap">${field('iname','Item, e.g. Chicken')}${field('iqty','Quantity now','number','min="0" step="any"')}<label>Unit<select id="iunit" data-f="iunit">${['kg','g','litre','ml','boxes','packets','pieces'].map(u=>`<option ${val('iunit')===u?'selected':''}>${u}</option>`).join('')}</select></label>${field('imin','Low alert at','number','min="0" step="any"')}<button data-a="iadd" class="pri">Add item</button></div><div id="ihint" aria-live="polite"></div></div>
   <div class="panel gap"><b>To buy (${buy.length})</b>${buy.length?`<ul>${buy.map(x=>`<li>${esc(x.name)}: ${num(Math.max(x.min*2-have.get(x.id),1))} ${esc(x.unit)} suggested, ${num(have.get(x.id))} left</li>`).join('')}</ul><button data-a="copybuy">Copy list</button>`:'<p class="mut">Nothing is running low.</p>'}</div>
   <div class="panel scroll gap"><table><tr><th>Item</th><th>Left</th><th>Used today</th><th>Used by</th><th>Update</th></tr>${list.map(x=>{const q=have.get(x.id);return`<tr><td>${esc(x.name)}</td><td class="${q<=x.min?'neg':''}">${q} ${esc(x.unit)}${q<=0?' (out)':q<=x.min?' (low)':''}</td><td>${usedToday(x.id)} ${esc(x.unit)}</td><td class="mut">${cfg.menu.filter(m=>recipeFor(m).some(r=>r.id===x.id)).map(m=>esc(m.name)).join(', ')||'Not linked'}</td><td><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" step="any" placeholder="Qty" id="q${x.id}" data-f="q${x.id}" value="${esc(val('q'+x.id))}" style="width:80px"><button data-a="stock" data-id="${x.id}" data-s="1">Bought</button><button data-a="stock" data-id="${x.id}" data-s="-1">Wasted</button>${isOwner()?`<button data-a="idel" data-id="${x.id}">Delete</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="mut">No stock items yet. Add them above or use the suggested recipes.</td></tr>'}</table></div>`;
+  paintStockForm();
 }
+/* while a name is typed, show what is already in stock so the purchase is added to it */
+const stockNamed=n=>Object.values(data.stock).find(x=>x.name.trim().toLowerCase()===n.trim().toLowerCase());
+function paintStockForm(){
+  const box=$('#ihint');if(!box)return;
+  const typed=$('#iname').value.trim(),x=typed?stockNamed(typed):null,unit=$('#iunit'),q=+$('#iqty').value;
+  const near=typed?Object.values(data.stock).filter(s=>s!==x&&s.name.toLowerCase().includes(typed.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,8):[];
+  unit.disabled=!!x;unit.value=x?x.unit:val('iunit')||'kg';
+  $('#iqty').parentNode.firstChild.textContent=x?'Quantity bought':'Quantity now';
+  $('#imin').placeholder=x?'Now '+num(x.min):'';
+  $('[data-a=iadd]').textContent=x?'Add to stock':'Add item';
+  box.innerHTML=(x?`<p class="have">${esc(x.name)}: <b>${num(onHand(x))} ${esc(x.unit)}</b> available now${q>0?` → <b>${num(onHand(x)+q)} ${esc(x.unit)}</b> after adding`:''}</p>`:'')+
+    (near.length?`<div class="row gap" style="flex-wrap:wrap"><span class="mut">Already in stock:</span>${near.map(s=>`<button type="button" data-ipick="${esc(s.id)}">${esc(s.name)} · ${num(onHand(s))} ${esc(s.unit)}</button>`).join('')}</div>`:'');
+}
+document.addEventListener('input',e=>{if(e.target.id==='iname'||e.target.id==='iqty')setTimeout(paintStockForm)});
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-ipick]'),x=b&&data.stock[b.dataset.ipick];if(!x)return;
+  form.iname=$('#iname').value=x.name;paintStockForm();$('#iqty').focus();
+});
 function dayFigures(date){
   const bills=sales().filter(o=>ymd(o.paidAt)===date),by=p=>bills.reduce((a,o)=>a+paidBy(o,p),0);
   const cashOut=Object.values(data.expenses).filter(e=>e.date===date&&e.mode==='Cash').reduce((a,e)=>a+paise(e.amt),0);
@@ -4579,7 +4599,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.55';
+const APP_VERSION='7.56';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4777,8 +4797,12 @@ const actions={
     if(!x){x={id:uid('s'),name:m.name,qty:0,unit:'pieces',min:0};put('stock',x)}
     setRecipe(m.code,[{id:x.id,qty:1}]);say(m.name+' is a ready item. Enter how many you have below.')},
   iadd:()=>{const name=val('iname').trim(),q=+val('iqty');
+    const had=name&&stockNamed(name);
+    if(had){
+      if(!(q>0)){miss(['#iqty',true]);say('Enter how much was bought.');return}
+      put('stock',{...had,qty:num(had.qty+q),min:val('imin')===''?had.min:Math.max(0,+val('imin')||0)});
+      delete form.iname;delete form.iqty;delete form.imin;document.activeElement?.blur();render();toast(had.name+': added '+num(q)+' '+had.unit+'. Now '+num(onHand(data.stock[had.id]))+' '+had.unit+'.');return}
     if(!name||val('iqty')===''||q<0){miss(['#iname',!name],['#iqty',val('iqty')===''||q<0]);say('Enter the stock item name and quantity.');return}
-    if(Object.values(data.stock).some(x=>x.name.toLowerCase()===name.toLowerCase())){say('Already in stock. Use Bought on its row.');return}
     put('stock',{id:uid('s'),name,qty:num(q),unit:val('iunit')||'kg',min:Math.max(0,+val('imin')||0)});delete form.iname;delete form.iqty;delete form.imin;render()},
   stock:(b,d)=>{const q=+val('q'+d.id),x=data.stock[d.id];if(!(q>0)){miss(['#q'+d.id,true]);say('Enter a quantity first.');return}
     /* never leave a negative figure behind */

@@ -3858,11 +3858,11 @@ function showBill(o){
   /* no payment QR on a paid bill, so nobody pays twice */
   const chosen=!o.paidAt&&ready&&!isWaiter()&&o.id===order().id?$('#method').value:'';
   const due=chosen==='Mix'?paise(mix.UPI):totals(o).total;
-  const qr=!o.paidAt&&cfg.upi&&due>0?qrSvg(upiLink(due,where(o))):'';
+  const qr=!o.paidAt&&!o.void&&o.due?.kind!=='left'&&cfg.upi&&due>0?qrSvg(upiLink(due,where(o))):'';
   const note=!chosen?'':chosen!=='Mix'?'\nPayment: '+chosen:PARTS.filter(p=>paise(mix[p])>0).map(p=>'\nPayment: '+p+' '+(paise(mix[p])/100).toFixed(2)).join('');
   const lead=o.paidAt?(o.cancelled?'':'<span id="paidmark" class="paidmark">✓ PAID</span>')
     :ready&&!isWaiter()&&o.id===order().id?'<button id="done" class="pri" data-a="settle">Settle bill</button>':'';
-  showText(billText(o)+note,qr,emailButton(o.phone,o.email,'bill '+(o.no||''))+(o.paidAt&&!o.cancelled&&isOwner()?`<button data-a="cancel" data-id="${esc(o.id)}">Cancel bill</button>`:''),cfg.logo,'',lead);
+  showText((o.void?'ORDER CANCELLED: '+(o.void.reason||'')+'\n\n':'')+billText(o)+note,qr,emailButton(o.phone,o.email,'bill '+(o.no||''))+(o.paidAt&&!o.cancelled&&isOwner()?`<button data-a="cancel" data-id="${esc(o.id)}">Cancel bill</button>`:''),cfg.logo,'',lead);
 }
 function askPaid(){
   let o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
@@ -4296,6 +4296,9 @@ function loadSheet(from,to){
   if(!isOwner()&&from!==to){sheet.error='Only the owner can view older periods. Choose a single date.';return}
   (isOwner()?db.range(from,to):db.find(from)).then(list=>{if(!Array.isArray(list))return fail('Could not load those bills.');if(sheet.key===key){sheet.rows=list;render()}},()=>fail('Could not load those bills. Check the connection and that the new Code.gs is deployed.'));
 }
+/* orders that were never paid: still pending, pay later, left unpaid or cancelled */
+const STATUSES=['Paid','Payment pending','Pay later','Left unpaid','Cancelled'];
+const unsettled=()=>all().filter(o=>!o.paidAt&&(o.void||o.due||o.lines.length)).map(o=>({o,at:o.void?.at||o.due?.at||o.at,status:o.void?'Cancelled':o.due?(o.due.kind==='later'?'Pay later':'Left unpaid'):'Payment pending'}));
 async function downloadBills(b){
   if(per.mode!=='all'&&!span()){say('Choose the dates first.');return}
   const[from,to]=span()||[oldest(),ymd(Date.now())];
@@ -4306,6 +4309,7 @@ async function downloadBills(b){
     if(!Array.isArray(rows))throw 0;
   }catch(e){reset();say('Could not download. Check the connection and that the new Code.gs is deployed.');return}
   reset();
+  rows=rows.concat(unsettled().filter(x=>ymd(x.at)>=from&&ymd(x.at)<=to).map(({o,at,status})=>{const t=totals(o);return{no:o.no||orderRef(o),date:ymd(at),time:tm(at),type:o.type||'Dine-in',table:o.table,customer:o.customer,phone:o.phone,items:o.lines.map(l=>l.qty+' x '+l.name).join('; '),sub:t.sub/100,disc:t.disc/100,cgst:t.cgst/100,sgst:t.sgst/100,total:t.total/100,status}}));
   if(!rows.length){say('No bills in that period.');return}
   const keys=['no','date','time','type','table','customer','phone','pay','items','sub','disc','cgst','sgst','total','status'];
   saveFile('bills-'+from+'-to-'+to+'.csv',csv([['Bill','Date','Time','Type','Table','Customer','Phone','Payment','Items','Subtotal','Discount','CGST','SGST','Total','Status'],...rows.map(x=>keys.map(k=>x[k]??''))]));
@@ -4326,11 +4330,12 @@ function drawBills(){
     rows=(sheet.rows||[]).map((x,i)=>({no:x.no,date:day(new Date((x.date||s[0])+'T12:00')),time:x.time,type:x.type,total:Math.round(x.total*100),status:x.status==='Cancelled'?'Cancelled':'Paid',btn:`data-a="oldbill" data-i="${i}"`,key:(x.date||'')+x.time})).reverse();
     findList=sheet.rows;findFor=s[0];
   }else rows=paid().filter(o=>!s||ymd(o.paidAt)>=s[0]&&ymd(o.paidAt)<=s[1]).map(o=>({no:String(o.no||''),date:day(o.paidAt),time:tm(o.paidAt),type:o.type||'Dine-in',total:totals(o).total,status:o.cancelled?'Cancelled':'Paid',btn:`data-view="${esc(o.id)}"`}));
+  rows=rows.concat(unsettled().filter(x=>!s||ymd(x.at)>=s[0]&&ymd(x.at)<=s[1]).sort((a,b)=>b.at-a.at).map(({o,at,status})=>({no:String(o.no||orderRef(o)),date:day(at),time:tm(at),type:o.type||'Dine-in',total:totals(o).total,status,btn:`data-view="${esc(o.id)}"`})));
   const hit=rows.filter(x=>['no','date','type','status'].every(k=>!billFilter[k]||x[k]===billFilter[k])&&(!billFilter.amt||x.total>=AMOUNTS[billFilter.amt][0]&&x.total<AMOUNTS[billFilter.amt][1]));
   const l=hit.slice(0,billsShown);
   const pick=(k,label,values)=>`<th>${label}<br><select data-bf="${k}" aria-label="Filter by ${label}" style="width:auto;max-width:150px;font-weight:400"><option value="">All</option>${values.map(v=>`<option value="${esc(v)}" ${billFilter[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></th>`;
   const uniq=k=>[...new Set([...rows.map(x=>x[k]),billFilter[k]].filter(Boolean))];
-  $('#page').innerHTML=billTools()+`<div class="panel scroll"><table><tr>${pick('no','Bill ref',uniq('no'))}${pick('date','Settled on',uniq('date'))}${pick('type','Type',uniq('type'))}${pick('amt','Amount',Object.keys(AMOUNTS))}${pick('status','Status',['Paid','Cancelled'])}<th></th></tr>${l.map(x=>`<tr><td>${esc(x.no)}</td><td>${x.date}<br><small class="mut">${esc(x.time)}</small></td><td>${esc(x.type)}</td><td>${money(x.total)}</td><td class="${x.status==='Cancelled'?'neg':''}">${x.status}</td><td><button ${x.btn} style="white-space:nowrap">View bill</button></td></tr>`).join('')}</table>${l.length?'':`<p class="mut">${note||'No bills match.'}</p>`}${hit.length>l.length?`<button data-a="morebills">Show 100 more (${hit.length-l.length} older bills)</button>`:''}</div>`;
+  $('#page').innerHTML=billTools()+`<div class="panel scroll"><table><tr>${pick('no','Bill ref',uniq('no'))}${pick('date','Date',uniq('date'))}${pick('type','Type',uniq('type'))}${pick('amt','Amount',Object.keys(AMOUNTS))}${pick('status','Status',STATUSES)}<th></th></tr>${l.map(x=>`<tr><td>${esc(x.no)}</td><td>${x.date}<br><small class="mut">${esc(x.time)}</small></td><td>${esc(x.type)}</td><td>${money(x.total)}</td><td class="${x.status==='Paid'?'':'neg'}" style="white-space:nowrap">${x.status}</td><td><button ${x.btn} style="white-space:nowrap">View bill</button></td></tr>`).join('')}</table>${l.length?'':`<p class="mut">${note||'No bills match.'}</p>`}${hit.length>l.length?`<button data-a="morebills">Show 100 more (${hit.length-l.length} older bills)</button>`:''}</div>`;
 }
 document.addEventListener('change',e=>{const k=e.target.dataset?.bf;if(!k)return;billFilter[k]=e.target.value;billsShown=100;e.target.blur();render()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]')){billsShown+=100;render()}});
@@ -4673,7 +4678,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.63';
+const APP_VERSION='7.64';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

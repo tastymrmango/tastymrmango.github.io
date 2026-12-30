@@ -4542,14 +4542,23 @@ function mapPanel(list){
 }
 document.addEventListener('change',e=>{if(e.target.id==='mapdish'){mapDish=e.target.value;e.target.blur();render()}});
 /* the dishes that use a stock item, with add and remove for the owner */
-let useEdit='';
+let useEdit='',useQ='',useQty='',usePick=new Set();
+/* a ticked dish stays in sight while you search for the next one */
+const useShows=(name,code)=>usePick.has(code)||!!useQ.trim()&&name.toLowerCase().includes(useQ.trim().toLowerCase());
+document.addEventListener('input',e=>{
+  if(e.target.id==='uqty')useQty=e.target.value;
+  if(e.target.id!=='usearch')return;useQ=e.target.value;
+  document.querySelectorAll('#ulist [data-upick]').forEach(c=>c.parentElement.hidden=!useShows(c.parentElement.textContent,c.dataset.upick));
+});
+document.addEventListener('change',e=>{const c=e.target.dataset?.upick;if(!c)return;e.target.checked?usePick.add(c):usePick.delete(c)});
 function usedByCell(x){
   const users=cfg.menu.filter(m=>recipeFor(m).some(r=>r.id===x.id)),names=users.map(m=>esc(m.name)).join(', ')||'Not linked';
   if(!isOwner())return names;
   if(useEdit!==x.id)return`${names} <button data-a="uedit" data-id="${x.id}" style="padding:2px 10px;font-size:13px">Edit</button>`;
   const free=cfg.menu.filter(m=>!m.combo&&!users.includes(m)).sort((a,b)=>a.name.localeCompare(b.name));
   return`<div class="row gap" style="flex-wrap:wrap">${users.map(m=>m.combo?`<span>${esc(m.name)}</span>`:`<button data-a="udel" data-id="${x.id}" data-code="${esc(m.code)}" aria-label="Remove ${esc(m.name)}" style="padding:4px 10px;font-size:13px">${esc(m.name)} ✕</button>`).join('')}</div>
-  <div class="row gap" style="flex-wrap:wrap;margin-top:6px"><select id="udish" aria-label="Dish to add" style="max-width:220px"><option value="">Add a dish…</option>${free.map(m=>`<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('')}</select><input id="uqty" type="number" min="0" step="any" placeholder="${small(x.unit)} per plate" aria-label="${small(x.unit)} per plate" style="width:130px"><button class="pri" data-a="uadd" data-id="${x.id}">Add</button><button data-a="uedit" data-id="">Done</button></div>`;
+  <div class="row gap" style="flex-wrap:wrap;margin-top:6px"><input id="usearch" type="search" placeholder="Type a dish name" aria-label="Dish to add" autocomplete="off" value="${esc(useQ)}" style="width:220px"><input id="uqty" type="number" min="0" step="any" placeholder="${small(x.unit)} per plate" aria-label="${small(x.unit)} per plate" value="${esc(useQty)}" style="width:130px"><button class="pri" data-a="uadd" data-id="${x.id}">Add</button><button data-a="uedit" data-id="">Done</button></div>
+  <div id="ulist" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;max-height:180px;overflow:auto">${free.map(m=>`<label ${useShows(m.name,m.code)?'':'hidden'}><input type="checkbox" data-upick="${esc(m.code)}" ${usePick.has(m.code)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div>`;
 }
 function drawStock(){
   const list=Object.values(data.stock).sort((a,b)=>a.name.localeCompare(b.name)),have=new Map(list.map(x=>[x.id,onHand(x)])),buy=list.filter(x=>have.get(x.id)<=x.min),today=ymd(Date.now()),usedToday=id=>num(sales().filter(o=>ymd(o.paidAt)===today).reduce((a,o)=>a+(o.used?.[id]||0),0));
@@ -4708,7 +4717,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.67';
+const APP_VERSION='7.68';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4902,12 +4911,14 @@ const actions={
     if(!isOwner()||!m||!x||!(q>0)){miss(['#mapitem',!x],['#mapqty',!(q>0)]);say('Choose the grocery item and enter a quantity.');return}
     setRecipe(m.code,[...(m.recipe||[]).filter(r=>r.id!==x.id),{id:x.id,qty:num(q/factor(x.unit))}])},
   mapdel:(b,d)=>{const m=cfg.menu.find(x=>x.code===mapDish);if(isOwner()&&m)setRecipe(m.code,m.recipe.filter(r=>r.id!==d.id))},
-  uedit:(b,d)=>{useEdit=d.id;b.blur();render()},
+  uedit:(b,d)=>{useEdit=d.id;useQ=useQty='';usePick.clear();b.blur();render()},
   udel:(b,d)=>{const m=cfg.menu.find(m=>m.code===d.code);if(!isOwner()||!m)return;b.blur();setRecipe(m.code,recipeFor(m).filter(r=>r.id!==d.id))},
-  uadd:(b,d)=>{const m=cfg.menu.find(m=>m.code===$('#udish').value),x=data.stock[d.id],q=+$('#uqty').value;
+  uadd:(b,d)=>{const x=data.stock[d.id],q=+$('#uqty').value,list=cfg.menu.filter(m=>usePick.has(m.code));
     if(!isOwner()||!x)return;
-    if(!m||!(q>0)){miss(['#udish',!m],['#uqty',!(q>0)]);say('Choose the dish and enter the quantity for one plate.');return}
-    b.blur();setRecipe(m.code,[...recipeFor(m).filter(r=>r.id!==x.id),{id:x.id,qty:num(q/factor(x.unit))}]);toast(m.name+' now uses '+x.name+'.')},
+    if(!list.length||!(q>0)){miss(['#usearch',!list.length],['#uqty',!(q>0)]);say('Tick the dishes and enter the quantity for one plate.');return}
+    const add=new Map(list.map(m=>[m.code,[...recipeFor(m).filter(r=>r.id!==x.id),{id:x.id,qty:num(q/factor(x.unit))}]]));
+    cfg.menu=cfg.menu.map(m=>add.has(m.code)?{...m,recipe:add.get(m.code)}:m);saveCfg();
+    useQ=useQty='';usePick.clear();b.blur();render();toast(list.map(m=>m.name).join(', ')+': now using '+x.name+'.')},
   mapready:()=>{const m=cfg.menu.find(x=>x.code===mapDish);if(!isOwner()||!m)return;
     let x=Object.values(data.stock).find(x=>x.unit==='pieces'&&sameName(x.name)===sameName(m.name));
     if(!x){x={id:uid('s'),name:m.name,qty:0,unit:'pieces',min:0};put('stock',x)}

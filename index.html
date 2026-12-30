@@ -3848,7 +3848,7 @@ function showBill(o){
   const note=!chosen?'':chosen!=='Mix'?'\nPayment: '+chosen:PARTS.filter(p=>paise(mix[p])>0).map(p=>'\nPayment: '+p+' '+(paise(mix[p])/100).toFixed(2)).join('');
   const lead=o.paidAt?(o.cancelled?'':'<span id="paidmark" class="paidmark">✓ PAID</span>')
     :ready&&!isWaiter()&&o.id===order().id?'<button id="done" class="pri" data-a="settle">Settle bill</button>':'';
-  showText(billText(o)+note,qr,emailButton(o.phone,o.email,'bill '+(o.no||'')),cfg.logo,'',lead);
+  showText(billText(o)+note,qr,emailButton(o.phone,o.email,'bill '+(o.no||''))+(o.paidAt&&!o.cancelled&&isOwner()?`<button data-a="cancel" data-id="${esc(o.id)}">Cancel bill</button>`:''),cfg.logo,'',lead);
 }
 function askPaid(){
   let o=order();if(isWaiter()||paying||!ready||!o.lines.length||stillOld())return;
@@ -4249,16 +4249,18 @@ const oldBillText=b=>[cfg.hotel||'HYVS_RS',cfg.address||'',cfg.gstin?'GSTIN: '+c
   ...b.items.replace(/\(complimentary[^)]*\)/g,'(complimentary)').split('; '),'--------------------------------','Subtotal: ₹'+b.sub.toFixed(2),b.disc?'Discount: ₹'+b.disc.toFixed(2):'','CGST: ₹'+b.cgst.toFixed(2),'SGST: ₹'+b.sgst.toFixed(2),'TOTAL: ₹'+b.total.toFixed(2),'Paid by: '+b.pay].filter(Boolean).join('\n');
 document.addEventListener('input',e=>{if(e.target.id==='fdate')findDate=e.target.value;else if(e.target.id==='ftext')findText=e.target.value});
 let billsShown=100; // drawing thousands of rows at once freezes a tablet
+/* one table of settled bills, filtered from the drop-downs in its headings */
+let billFilter={no:'',date:'',type:'',amt:''};
+const AMOUNTS={'Under ₹200':[0,20000],'₹200 to ₹499':[20000,50000],'₹500 to ₹999':[50000,100000],'₹1000 and above':[100000,Infinity]};
 function drawBills(){
-  const all=paid(),l=all.slice(0,billsShown);
-  // unpaid orders that no table button leads to: takeaway, delivery, split bills
-  const rest=open().filter(o=>!((o.type||'Dine-in')==='Dine-in'&&o.table&&tableOrder(o.table)===o));
-  const dead=voided().sort((a,b)=>b.void.at-a.void.at);
-  const deadTable=dead.length?`<div class="panel scroll"><b>Cancelled orders (last 7 days)</b><table><tr><th>Order</th><th>Cancelled</th><th>Where</th><th>By</th><th>Reason</th></tr>${dead.map(o=>`<tr><td>${orderRef(o)}</td><td>${clock(o.void.at)}</td><td>${esc(where(o))}</td><td>${esc(o.void.by||'')}</td><td>${esc(o.void.reason||'')}</td></tr>`).join('')}</table></div>`:'';
-  $('#page').innerHTML=findPanel()+deadTable+(rest.length?`<div class="panel"><b>Unpaid orders</b>${rest.map(o=>`<div class="unpaid" style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row"><b class="grow">${esc(isDine(o)?o.table?where(o):'Dine-in, no table':where(o))}${o.customer?' · '+esc(o.customer):''} · ${tm(o.at)}</b><b>${money(totals(o).total)}</b></div>
-    <ul style="margin:6px 0">${o.lines.filter(l=>l.code!=='PACK').map(l=>`<li>${l.qty} × ${esc(l.name)}${l.take?' (takeaway)':''}${l.comp?' (free)':''} <span class="mut">${money(amount(l))}</span></li>`).join('')||'<li class="mut">No dishes. Open it and press Cancel order.</li>'}</ul>${o.note?`<p class="mut" style="margin:4px 0">Note: ${esc(o.note)}</p>`:''}
-    <div class="row gap"><button data-open="${esc(o.id)}">Open order</button>${o.lines.length?`<button data-view="${esc(o.id)}">View bill</button>`:''}</div></div>`).join('')}</div>`:'')+`<div class="panel scroll"><table><tr><th>Bill</th><th>Date</th><th>Type</th><th>Payment</th><th>Total</th><th></th></tr>${l.map(o=>`<tr><td>${esc(o.no)}${o.cancelled?' <span class="neg">Cancelled: '+esc(o.cancelled.reason)+'</span>':''}</td><td>${day(o.paidAt)}<br>${timesHtml(o)}</td><td>${esc(where(o))}${o.type==='Delivery'&&o.address?'<br><small class="mut">'+esc(o.address)+'</small>':''}</td><td>${esc(o.pay)}${o.by?'<br><small class="mut">by '+esc(o.by)+'</small>':''}</td><td>${money(totals(o).total)}</td><td><div class="row" style="flex-wrap:nowrap"><button data-view="${esc(o.id)}">View</button>${isOwner()&&!o.cancelled?`<button data-a="cancel" data-id="${o.id}">Cancel bill</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No paid bills yet.</td></tr>'}</table>${all.length>l.length?`<div class="row gap"><button data-a="morebills">Show 100 more (${all.length-l.length} older bills)</button></div>`:''}</div>`;
+  const rows=paid().map(o=>({o,no:String(o.no||''),date:day(o.paidAt),type:o.type||'Dine-in',total:totals(o).total}));
+  const hit=rows.filter(x=>['no','date','type'].every(k=>!billFilter[k]||x[k]===billFilter[k])&&(!billFilter.amt||x.total>=AMOUNTS[billFilter.amt][0]&&x.total<AMOUNTS[billFilter.amt][1]));
+  const l=hit.slice(0,billsShown);
+  const pick=(k,label,values)=>`<th>${label}<br><select data-bf="${k}" aria-label="Filter by ${label}" style="width:auto;max-width:150px;font-weight:400"><option value="">All</option>${values.map(v=>`<option value="${esc(v)}" ${billFilter[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></th>`;
+  const uniq=k=>[...new Set(rows.map(x=>x[k]))];
+  $('#page').innerHTML=`<div class="panel scroll"><table><tr>${pick('no','Bill ref',uniq('no'))}${pick('date','Settled on',uniq('date'))}${pick('type','Type',uniq('type'))}${pick('amt','Amount',Object.keys(AMOUNTS))}<th></th></tr>${l.map(({o,no,date,type,total})=>`<tr><td>${esc(no)}${o.cancelled?'<br><small class="neg">Cancelled</small>':''}</td><td>${date}<br><small class="mut">${tm(o.paidAt)}</small></td><td>${esc(type)}</td><td>${money(total)}</td><td><button data-view="${esc(o.id)}" style="white-space:nowrap">View bill</button></td></tr>`).join('')}</table>${l.length?'':'<p class="mut">No bills match.</p>'}${hit.length>l.length?`<button data-a="morebills">Show 100 more (${hit.length-l.length} older bills)</button>`:''}</div>`;
 }
+document.addEventListener('change',e=>{const k=e.target.dataset?.bf;if(!k)return;billFilter[k]=e.target.value;billsShown=100;e.target.blur();render()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="morebills"]')){billsShown+=100;render()}});
 function drawMenu(){
   const m=menu(),e=m.find(x=>x.code===editing)||{name:'',code:'',price:'',cat:'',veg:true,icon:''},cats=[...new Set(m.map(x=>x.cat))],own=isOwner(),stock=Object.values(data.stock);
@@ -4599,7 +4601,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.56';
+const APP_VERSION='7.57';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

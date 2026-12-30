@@ -34,7 +34,7 @@ const get_ = k => { try { return localStorage.getItem(k) || ''; } catch (e) { re
 async function run(fn, ...args) {
   const act = fn === 'api' ? args[1] : fn;
   // background refreshes stay silent; the very first load does not
-  const quiet = ['people', 'brand', 'userList', 'photos'].includes(act) || (act === 'state' && (!String(args[2]).includes('"ver":""') || !!get_('hyvs_rs-cache'))) || act === 'doc';
+  const quiet = ['people', 'brand', 'userList', 'photos', 'counter', 'voidno'].includes(act) || (act === 'state' && (!String(args[2]).includes('"ver":""') || !!get_('hyvs_rs-cache'))) || act === 'doc';
   const done = quiet ? null : progress({ login: 'Signing in…', state: 'Loading…', billno: 'Settling bill…', token: 'Getting token…', doc: 'Saving…', publicMenu: 'Loading menu…', publicOrder: 'Sending your order…' }[act] || 'Please wait…');
   try {
   // a plain-text body keeps this a simple request, which Apps Script accepts from another website
@@ -2717,9 +2717,12 @@ window.appStore = async function () {
   /* keep trying until the change is saved, unless it is refused */
   async function write(path, value, meta) {
     writes++; busy++;
+    /* a settle the server will not take: its bill number has to be reported as not used */
+    const lost = () => { if (value && value.paidAt && value.no && !(meta && meta.was && meta.was.paidAt)) dispatchEvent(new CustomEvent('lostbill', { detail: value.no })); };
     for (;;) {
       try { await api('doc', { path, value, ...(meta || {}) }); break; }
       catch (e) {
+        if ([400, 402, 403, 409].includes(e.status)) lost();
         if (e.status === 403) { status('Not saved: only the owner can make that change.'); break; }
         if (e.status === 402) { status('Not saved: the online payment was not confirmed.'); break; }
         if (e.status === 400) { status('Not saved: that change was not accepted.'); break; }
@@ -2741,6 +2744,8 @@ window.appStore = async function () {
     }),
     collection: name => ({ onSnapshot: f => listeners.push(s => f({ docs: Object.entries(s.cols[name] || {}).map(([id, v]) => snap(id, v)) })) }),
     billNo: async (id, wantToken) => api('billno', { id, token: wantToken }),
+    counter: async key => api('counter', { key }),
+    voidNo: async no => api('voidno', { no }),
     token: async id => (await api('token', { id })).n,
     claim: async id => (await api('claim', { id })).ok,
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
@@ -3221,6 +3226,26 @@ function push(path,value,replay){
     q.steps.shift();outWrite(path,q.steps)}q.busy=false;paintSync()})();
   paintSync();
 }
+/* this device's own bill series, so settling need not wait for Google */
+const seriesRead=()=>{try{const s=JSON.parse(localStorage.getItem('hyvs_rs-series'));return s&&s.letter&&s.next>0?s:null}catch(e){return null}};
+const seriesSave=s=>{try{localStorage.setItem('hyvs_rs-series',JSON.stringify(s));return seriesRead()?.next===s.next}catch(e){return false}};
+let seriesChecked=false;
+async function seriesAsk(){
+  const had=seriesRead(),r=await db.counter(had?.key||''),now=seriesRead();
+  seriesChecked=true;
+  seriesSave({key:r.key,letter:r.letter,next:Math.max(r.last+1,now?.key===r.key?now.next:1)});
+}
+/* the next number in this device's series; null when the device cannot keep one */
+function seriesTake(){
+  const s=seriesRead();if(!s)return null;
+  return seriesSave({...s,next:s.next+1})?s.letter+'-'+String(s.next).padStart(3,'0'):null;
+}
+setInterval(()=>{if(!seriesChecked&&db?.counter&&seriesRead()&&(isOwner()||db.role()==='cashier')){seriesChecked=true;seriesAsk().catch(()=>{seriesChecked=false})}},3000);
+addEventListener('lostbill',async e=>{
+  const no=e.detail;
+  setTimeout(()=>alertDialog('Bill '+no+' was NOT saved, because the order was changed or settled on another device. Do not give out that bill. Open the order: if it is still unpaid, settle it again. If money was taken twice, return it.'),50);
+  for(let i=0;i<20;i++){try{await db.voidNo(no);return}catch(x){await new Promise(z=>setTimeout(z,5000))}}
+});
 addEventListener('refused',()=>alertDialog('The last change was not saved, because this order was changed or settled on another device. Check the order and try again.'));
 const put=(col,doc)=>{data[col][doc.id]=doc;push(col+'/'+doc.id,doc)};
 const drop=(col,id)=>{delete data[col][id];push(col+'/'+id,null)};
@@ -3911,12 +3936,20 @@ async function complete(received){
     const r=await payAsk(false);
     if(r?.paid){alertDialog('This order was already paid online. Choose Online to settle it, so the money is not collected twice.');return}
   }
-  let n;paying=true;const done=progress('Settling bill…');
-  try{if(db?.billNo){const r=await db.billNo(o.id,selfPickup(o)&&!o.token);n=r.n;if(r.token)o.token=r.token}else n=1+Math.max(0,...all().map(x=>x.no?+x.no.split('-').pop():0))}
-  catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
-  finally{paying=false;done()}
+  let n,own=null;
+  if(db?.counter){
+    // only the very first bill on a device waits: that is when it is given its series
+    if(!seriesRead()){paying=true;const done=progress('Setting up this billing counter…');try{await seriesAsk()}catch(e){/* numbered by Google below */}finally{paying=false;done()}}
+    own=seriesTake();
+  }
+  if(!own){
+    paying=true;const done=progress('Settling bill…');
+    try{if(db?.billNo){const r=await db.billNo(o.id,selfPickup(o)&&!o.token);n=r.n;if(r.token)o.token=r.token}else n=1+Math.max(0,...all().map(x=>x.no?+x.no.split('-').pop():0))}
+    catch(e){say('Cannot reach Google, so the bill was NOT completed. Try again.');return}
+    finally{paying=false;done()}
+  }
   if(selfPickup(o)&&!o.token){keep(o);paying=true;await ensureToken(o);paying=false;o.token=o.token||data.orders[o.id]?.token}
-  o.no=billCode()+'-'+String(n).padStart(3,'0');o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();delete o.due;o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
+  o.no=billCode()+'-'+(own||String(n).padStart(3,'0'));o.pay=pay;if(parts)o.parts=parts;else delete o.parts;o.paidAt=Date.now();delete o.due;o.rate=cfg.rate;o.given=parts?null:method==='Mix'||g===''?t.total/100:+g;o.used=usage(o.lines);
   sendKitchen(o,false);
   keep(o);
   saveCustomer(o,1);
@@ -4723,7 +4756,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.69';
+const APP_VERSION='7.70';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */

@@ -178,7 +178,9 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 #signface{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:-4px auto 16px}#signface[hidden]{display:none}
 .ava{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--acc);font-weight:800}
-nav #user .ava{width:30px;height:30px;margin-right:6px}.ava.big{width:80px;height:80px;font-size:32px}#switchlist{display:grid;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}#switchlist button{text-align:left;display:flex;align-items:center}
+nav #user .ava{width:30px;height:30px;margin-right:6px}
+#lang,#user:not([hidden]){box-sizing:border-box;flex:0 0 auto;width:132px;max-width:32vw;height:40px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;line-height:1.2}
+#user:not([hidden]){display:inline-flex;align-items:center;justify-content:center}.ava.big{width:80px;height:80px;font-size:32px}#switchlist{display:grid;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}#switchlist button{text-align:left;display:flex;align-items:center}
 .topclose{position:sticky;top:-8px;z-index:2;text-align:right;background:var(--card);padding:4px 0}label.btn,dialog label.btn{display:inline-flex;align-items:center;cursor:pointer;margin:0;min-height:40px;padding:6px 13px;border:1px solid var(--line);border-radius:12px;font-weight:600}#why2{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--card);color:inherit}
 .prio{display:inline-block;background:var(--non);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-left:6px}.kbar{align-items:center;flex-wrap:wrap;margin-bottom:10px}.kbar select{width:auto}
 .offer{display:inline-block;background:var(--acc);color:var(--on);border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800}.parts{display:block;font-size:12px}#items .tile.combo{border:2px solid var(--acc);border-left-width:5px}
@@ -3820,7 +3822,18 @@ function custFill(phone){
   $('#cstat').textContent=custStatus(phone);
 }
 document.addEventListener('input',e=>{if(e.target.id==='cphone'){if(phoneOk(e.target.value))custFill(e.target.value);else $('#cstat').textContent=custStatus(e.target.value)}});
-function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
+function dialog(html){const d=$('#dlg');if(d.classList.contains('drop')){d.close();d.classList.remove('drop');d.removeAttribute('style')}d.innerHTML=html;if(!d.open)d.showModal();if(busyList.length&&busyBox)d.appendChild(busyBox)}
+/* turns the open dialog into a drop-down hanging under a button */
+function dropUnder(btn){
+  const d=$('#dlg'),r=btn.getBoundingClientRect(),top=r.bottom+4;
+  d.close();d.classList.add('drop');
+  d.style.cssText=`position:fixed;inset:auto;top:${top}px;right:${Math.max(8,document.documentElement.clientWidth-r.right)}px;margin:0;width:min(300px,92vw);max-height:calc(100vh - ${top+10}px);overflow:auto;z-index:1000;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)`;
+  d.show();
+}
+['click','keydown'].forEach(n=>document.addEventListener(n,e=>{
+  const d=$('#dlg');if(!d.open||!d.classList.contains('drop'))return;
+  if(n==='keydown'?e.key==='Escape':!d.contains(e.target)&&!e.target.closest?.('#user'))d.close();
+},true));
 function showText(text,qr='',extra='',logo='',foot='',lead=''){
   const stamp=lead.includes('id="paidmark"')?lead:'';if(stamp)lead='';
   dialog(`<div class="topclose row billbtns">${lead}<button data-a="print"${lead.includes('id="done"')?'':' class="pri"'}>Print</button><button data-a="copy">Copy</button>${extra}<button data-a="closedlg">Close</button></div>${logo?`<img id="billlogo" src="${esc(logo)}" alt="" style="display:block;max-width:180px;max-height:90px;margin:0 auto 8px">`:''}<div class="billwrap"><pre></pre>${stamp}</div>${qr?`<div class="qr">${qr}<small>Scan to pay by UPI</small></div>`:''}${foot}`);
@@ -4645,7 +4658,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.59';
+const APP_VERSION='7.61';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
@@ -4661,7 +4674,7 @@ document.addEventListener('pointerdown',e=>{
   ['input','change'].forEach(t=>box.dispatchEvent(new Event(t,{bubbles:true})));
   xmark(box);
 },true);
-$('#foot').textContent='HYVS_RS billing software · Version '+APP_VERSION;
+$('#foot').hidden=true;
 let scriptVer='';
 /* asks the live deployment, so this shows what is really running, not what was last pasted in */
 function showVersion(){
@@ -4873,9 +4886,11 @@ const actions={
   csv:()=>exportFile('csv'),gst:()=>exportFile('gst'),backup:()=>exportFile('backup'),
   switch:()=>db.switchUser(),
   user:async()=>{
+    const open=$('#dlg');if(open.open&&open.classList.contains('drop')){open.close();return}
     const others=(await db.userChoices()).filter(p=>p.name!==db.who());
     const me=db.myId();
     dialog(`<div style="text-align:center">${avatar(me,db.who(),true)}<br><b>Signed in as ${esc(db.who())}</b><p class="mut">${roleName[serverRole()]}</p><div class="row gap" style="justify-content:center">${photoButtons(me)}</div></div><p><b>Switch to</b></p><div id="switchlist">${others.map(p=>`<button data-a="switchto" data-id="${esc(p.id)}">${avatar(p.id,p.name)}${esc(p.name===roleName[p.role]?p.name:p.name+' · '+roleName[p.role])}</button>`).join('')||'<p class="mut">No one else has been added.</p>'}</div><p id="logouterr" class="neg" role="alert"></p><div class="row gap"><button class="pri" data-a="logout">Log out</button><button data-a="closedlg">Close</button></div>`);
+    dropUnder($('#user'));
   },
   switchto:(b,d)=>db.switchUser(d.id),
   giveto:(b,d)=>giveTo(d),
@@ -5214,9 +5229,9 @@ function walk(n){
   if(n.placeholder)put(n,'p',n.placeholder,v=>n.placeholder=v);
   n.childNodes.forEach(walk);
 }
-const sel=document.createElement('select');sel.id='lang';sel.setAttribute('aria-label','Language');sel.style.cssText='width:auto;margin-left:auto;padding:4px 6px;font-size:13px';
+const sel=document.createElement('select');sel.id='lang';sel.setAttribute('aria-label','Language');const ver=document.createElement('span');ver.id='vtag';ver.textContent='v'+APP_VERSION;ver.style.cssText='margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap';
 [['en','English'],['ta','தமிழ்'],['hi','हिन्दी']].forEach(([v,t])=>sel.add(new Option(t,v)));sel.value=lang;
-const user=document.querySelector('#user');if(user)user.before(sel);else document.querySelector('nav')?.append(sel);
+const user=document.querySelector('#user');if(user)user.before(ver,sel);else document.querySelector('nav')?.append(ver,sel);
 sel.onchange=()=>{lang=sel.value;try{localStorage.setItem('hyvs_rs-lang',lang)}catch(e){}document.documentElement.lang=lang;walk(document.body);sel.blur()};
 new MutationObserver(list=>list.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else walk(m.target)})).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder']});
 document.documentElement.lang=lang;walk(document.body);

@@ -81,7 +81,11 @@ nav h1{font:700 20px Georgia,serif;margin:0 auto 0 0;color:var(--acc);white-spac
 .tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--fg);padding-top:6px}.big{font-size:30px;font-weight:800;color:var(--acc)}
 .paybtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.paybtns button.on{background:var(--acc);color:var(--on);font-weight:700}#method{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-#sync{position:fixed;left:10px;bottom:10px;z-index:50;background:#1f2328;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px}.tabs.wait,#pos.wait,#page.wait,#alerts.wait,#requests.wait{display:none!important}#done{font-size:17px;min-height:48px}.billwrap{position:relative}#dlg .billwrap pre{font-size:clamp(11px,3.5vw,14px)}@media(max-width:380px){.billbtns button,#dlg .billbtns #done{font-size:13px;padding:8px 4px}#dlg .billbtns #done{padding:8px 7px}.billbtns{gap:4px}#dlg .billbtns button,#dlg .billbtns a,#dlg .billbtns #done{font-size:12px}}.paidmark{position:absolute;top:14px;right:12px;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7eecc;border-radius:10px;padding:5px 12px;font:800 20px system-ui,sans-serif;letter-spacing:2px;transform:rotate(-10deg);pointer-events:none}.billbtns{flex-wrap:nowrap;justify-content:flex-end;gap:5px}.billbtns button,.billbtns a{flex:1 1 auto;min-width:0;padding:8px 6px;font-size:15px;white-space:nowrap}#dlg .billbtns #done{font-size:15px;flex:1.5 0 auto;padding:8px 8px}#jump{display:none}
+#sync{flex:0 0 auto;width:36px;height:36px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#sync[hidden]{display:none}
+#sync[data-state=ok]{color:#188038}#sync[data-state=busy]{color:#e8a100}#sync[data-state=bad]{color:#d1242f}
+#sync[data-state=busy] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.tabs.wait,#pos.wait,#page.wait,#alerts.wait,#requests.wait{display:none!important}#done{font-size:17px;min-height:48px}.billwrap{position:relative}#dlg .billwrap pre{font-size:clamp(11px,3.5vw,14px)}@media(max-width:380px){.billbtns button,#dlg .billbtns #done{font-size:13px;padding:8px 4px}#dlg .billbtns #done{padding:8px 7px}.billbtns{gap:4px}#dlg .billbtns button,#dlg .billbtns a,#dlg .billbtns #done{font-size:12px}}.paidmark{position:absolute;top:14px;right:12px;border:3px solid #1b7f3b;color:#1b7f3b;background:#e9f7eecc;border-radius:10px;padding:5px 12px;font:800 20px system-ui,sans-serif;letter-spacing:2px;transform:rotate(-10deg);pointer-events:none}.billbtns{flex-wrap:nowrap;justify-content:flex-end;gap:5px}.billbtns button,.billbtns a{flex:1 1 auto;min-width:0;padding:8px 6px;font-size:15px;white-space:nowrap}#dlg .billbtns #done{font-size:15px;flex:1.5 0 auto;padding:8px 8px}#jump{display:none}
 #search{padding:11px 14px}
 .shelf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 #cats{display:flex;flex-direction:column;gap:2px}#cats button{display:flex;justify-content:space-between;gap:6px;border:0;background:none;text-align:left;border-left:3px solid transparent;border-radius:0}#cats button.on{border-left-color:var(--acc);background:var(--soft);font-weight:700}
@@ -2682,12 +2686,12 @@ window.appStore = async function () {
   }
   /* sync at once when the app is reopened or the network returns, not at the next tick */
   const nap = ms => new Promise(done => {
-    const wake = () => { clearTimeout(t); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); done(); };
+    const wake = () => { clearTimeout(t); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); removeEventListener('resync', wake); done(); };
     const t = setTimeout(wake, ms);
-    document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('resync', wake);
   });
   /* last data seen, kept on this device so the screen opens at once */
-  let stale = false;
+  let stale = false, down = false, polled = null;
   const readCache = () => { try { const c = JSON.parse(get('hyvs_rs-cache') || 'null'); return c && c.token === token ? c.state : null; } catch (e) { return null; } };
   const writeCache = state => { try { localStorage.removeItem('hyvs_rs-cache'); localStorage.setItem('hyvs_rs-cache', JSON.stringify({ token, state })); } catch (e) { /* storage full or blocked: just no quick start */ } };
   const show = state => { role = state.role; who = state.name; myId = state.id || ''; online = !!state.online; listeners.forEach(f => f(state)); };
@@ -2697,6 +2701,7 @@ window.appStore = async function () {
       if (!document.hidden) try {
         if (Date.now() - fullAt > 18e5) ver = ''; // a full copy every half hour, in case anything was missed
         const before = writes, got = await api('state', ver && base ? { ver, delta: 1, role: base.role } : { ver: '' });
+        down = false;
         /* skip an answer that may be older than our own latest change */
         if (before !== writes) { /* ask again next time */ }
         else if (!got.same) {
@@ -2711,7 +2716,8 @@ window.appStore = async function () {
         }
         /* nothing new on the server, but the screen may show a change of ours that was refused */
         else if (base && (redraw || stale)) { redraw = stale = false; show(base); }
-      } catch (e) { wait = e.status === 401 ? 2000 : 7000; }
+      } catch (e) { wait = e.status === 401 ? 2000 : 7000; if (!e.status) down = true; }
+      if (polled) { polled(); polled = null; }
       await nap(wait);
     }
   }
@@ -2721,14 +2727,15 @@ window.appStore = async function () {
     /* a settle the server will not take: its bill number has to be reported as not used */
     const lost = () => { if (value && value.paidAt && value.no && !(meta && meta.was && meta.was.paidAt)) dispatchEvent(new CustomEvent('lostbill', { detail: value.no })); };
     for (;;) {
-      try { await api('doc', { path, value, ...(meta || {}) }); break; }
+      try { await api('doc', { path, value, ...(meta || {}) }); down = false; break; }
       catch (e) {
         if ([400, 402, 403, 409].includes(e.status)) lost();
         if (e.status === 403) { status('Not saved: only the owner can make that change.'); break; }
         if (e.status === 402) { status('Not saved: the online payment was not confirmed.'); break; }
         if (e.status === 400) { status('Not saved: that change was not accepted.'); break; }
         if (e.status === 409) { dispatchEvent(new Event('refused')); break; }
-        status('Not saved yet. Trying to reach Google…'); await sleep(3000);
+        if (!e.status) down = true;
+        await nap(3000);
       }
     }
     writes++; busy--; redraw = true;
@@ -2753,6 +2760,9 @@ window.appStore = async function () {
     tables: async () => (await api('tables')).map(x => ({ table: x.table, url: location.origin + location.pathname + '?t=' + x.table + '&k=' + x.k })),
     role: () => role,
     stale: () => stale,
+    down: () => down,
+    /* try the waiting changes now and read the Sheet again */
+    resync: () => new Promise(done => { ver = ''; const t = setTimeout(done, 15000); polled = () => { clearTimeout(t); done(); }; dispatchEvent(new Event('resync')); }),
     who: () => who,
     myId: () => myId,
     online: () => online,
@@ -3182,15 +3192,26 @@ function outWrite(path,steps){
   if(!db?.role)return;
   try{const all=outRead();if(!steps?.length)delete all[path];else all[path]={steps,at:Date.now()};localStorage.setItem(outKey(),JSON.stringify(all))}catch(e){}
 }
-let syncSince=0;
+/* one icon instead of messages: green = synced, yellow and turning = syncing, red = cannot reach Google */
+let resyncing=false;
 function paintSync(){
-  const n=Object.values(queue).filter(q=>q.busy).length,old=db?.stale?.();
+  const vtag=$('#vtag');if(!vtag)return;
   let el=$('#sync');
-  if(!el){el=document.createElement('div');el.id='sync';el.setAttribute('role','status');document.body.appendChild(el)}
-  if(!n)syncSince=0;else if(!syncSince)syncSince=Date.now();
-  el.textContent=n?(Date.now()-syncSince>8000?`Saved on this device. Waiting to send ${n}…`:'⟳ Syncing…'):old?'⟳ Updating…':'';
-  el.hidden=!el.textContent;
+  if(!el){el=document.createElement('button');el.type='button';el.id='sync';
+    el.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>';
+    el.onclick=resync;vtag.after(el)}
+  const waiting=Object.values(queue).some(q=>q.busy),state=!db?.role?'':resyncing?'busy':db.down?.()||!navigator.onLine?'bad':waiting||db.stale?.()?'busy':'ok';
+  el.hidden=!state;
+  if(el.dataset.state===state)return;el.dataset.state=state;
+  const text={ok:'Synced. Tap to sync again.',busy:'Syncing',bad:'Cannot sync. Tap to try again.'}[state]||'';
+  el.title=text;el.setAttribute('aria-label',text);
 }
+async function resync(){
+  if(!db?.resync||resyncing)return;
+  resyncing=true;paintSync();
+  try{await db.resync()}finally{resyncing=false;paintSync()}
+}
+addEventListener('online',paintSync);addEventListener('offline',paintSync);
 setInterval(paintSync,1000);
 function outSend(entries){
   entries.forEach(([path,x])=>{
@@ -3271,7 +3292,7 @@ async function start(){
     got.add(name);
     if(!ready&&got.size===COLS.length+1){
       ready=true;clearTimeout(timer);
-      say(db.role?'Connected.':'Saved online.');
+      say(db.role?'':'Saved online.');
       /* the server checks prices against this copy of the menu */
       if(!hasCfg&&db.role&&isOwner())saveCfg();
       migrate();
@@ -4808,7 +4829,7 @@ async function changePin(){
     delete form.opin;delete form.opin2;$('#opin').value=$('#opin2').value='';note('✓ PIN changed. Use the new one next time you sign in.',true);
   }catch(e){note('Could not save. Check the connection and try again.')}
 }
-const APP_VERSION='7.74';
+const APP_VERSION='7.75';
 /* a clear button (×) at the right end of every text box that has something in it */
 const XBOX='input:not([type]),input[type=text],input[type=number],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=url],textarea';
 /* not on the dish quantity and rate: emptying those would remove the dish or make it free */
